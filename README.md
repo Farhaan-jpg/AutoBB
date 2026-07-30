@@ -3,6 +3,7 @@
 [![Go Version](https://img.shields.io/badge/Go-1.21%2B-blue)](https://golang.org/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows-lightgrey)](https://golang.org/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live-brightgreen)](https://farhaan-jpg.github.io/AutoBB/)
 
 > **A fully automated bug bounty hunting tool for Windows.** Covers the complete pipeline: reconnaissance → scanning → vulnerability assessment → reporting. Designed for **authorized** bug bounty hunters testing targets they have written permission to assess.
 
@@ -110,7 +111,7 @@
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/autobb.git
+git clone https://github.com/Farhaan-jpg/AutoBB.git
 cd autobb
 
 # Build the executable
@@ -122,13 +123,13 @@ go build -ldflags="-s -w" -o autobb.exe .
 
 ### Download Pre-built Binary
 
-Pre-built binaries will be available in the [Releases](https://github.com/YOUR_USERNAME/autobb/releases) page.
+Pre-built binaries will be available in the [Releases](https://github.com/Farhaan-jpg/AutoBB/releases) page.
 
 ---
 
 ## ⚡ Quick Start
 
-### 1. Create a config file
+### 0. Create a config file
 
 ```yaml
 # config.yaml
@@ -157,7 +158,24 @@ rate_limit:
   timeout: 10
 ```
 
-### 2. Run the pipeline
+### 2. Interactive Setup (Recommended)
+
+The easiest way to start is the interactive setup wizard:
+
+```bash
+autobb setup
+```
+
+This walks you through:
+- Target domain
+- Scan mode (Quick/Standard/Full/Custom)
+- API keys (Shodan, SecurityTrails)
+- Performance settings (concurrency, timeout, rate limit)
+- Output options
+- Phase toggles (nuclei, dir brute-force, port scan)
+- Saves config and optionally starts the scan
+
+### 3. Run the pipeline
 
 ```bash
 # Full pipeline (recon → scan → vuln → report)
@@ -173,7 +191,7 @@ autobb run --quiet example.com
 autobb run --verbose example.com
 ```
 
-### 3. Check your reports
+### 4. Check your reports
 
 Reports are generated in the output directory (default: `./output/`):
 
@@ -537,6 +555,20 @@ GOOS=darwin GOARCH=amd64 go build -o autobb .
 
 ---
 
+## 🌐 GitHub Pages
+
+AutoBB has a [GitHub Pages site](https://farhaan-jpg.github.io/AutoBB/) with documentation and feature overview:
+
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live-brightgreen)](https://farhaan-jpg.github.io/AutoBB/)
+
+To enable GitHub Pages for your fork:
+1. Go to **Settings > Pages** in your repository
+2. Under **Source**, select **Deploy from a branch**
+3. Select branch `master`, folder `/docs`
+4. Click **Save**
+
+---
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please ensure:
@@ -549,8 +581,8 @@ Contributions are welcome! Please ensure:
 ### Development Setup
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/autobb.git
-cd autobb
+git clone https://github.com/Farhaan-jpg/AutoBB.git
+cd AutoBB
 go mod tidy
 go build -o autobb.exe .
 ```

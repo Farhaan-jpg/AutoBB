@@ -172,6 +172,13 @@ type ScanResult struct {
 	PortsOpen   int `json:"ports_open" yaml:"ports_open"`
 	Directories int `json:"directories" yaml:"directories"`
 
+	// Full recon data for detailed reporting
+	SubdomainList  []Subdomain `json:"subdomain_list,omitempty" yaml:"subdomain_list,omitempty"`
+	EndpointList   []Endpoint  `json:"endpoint_list,omitempty" yaml:"endpoint_list,omitempty"`
+	URLList        []string    `json:"url_list,omitempty" yaml:"url_list,omitempty"`
+	DirectoryList  []string    `json:"directory_list,omitempty" yaml:"directory_list,omitempty"`
+	TechnologyList []Technology `json:"technology_list,omitempty" yaml:"technology_list,omitempty"`
+
 	// Findings
 	TotalFindings    int `json:"total_findings" yaml:"total_findings"`
 	CriticalFindings int `json:"critical_findings" yaml:"critical_findings"`

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoBB — Automated Bug Bounty Toolkit</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: #0b0f19; color: #e1e7f0; line-height: 1.7;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  /* Hero */
+  .hero {
+    padding: 80px 0 60px;
+    background: linear-gradient(135deg, #0b0f19 0%, #111c2f 50%, #0b0f19 100%);
+    border-bottom: 1px solid #1e2a3a;
+    text-align: center;
+  }
+  .hero h1 { font-size: 48px; font-weight: 800; color: #fff; letter-spacing: -1px; }
+  .hero h1 span { color: #58a6ff; }
+  .hero .tagline { font-size: 18px; color: #8b9ab0; margin: 16px 0 32px; }
+  .hero .badge { display: inline-block; padding: 4px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; background: rgba(88,166,255,0.15); color: #58a6ff; margin-bottom: 16px; }
+  .btn {
+    display: inline-block; padding: 12px 28px; border-radius: 8px; font-size: 16px; font-weight: 600;
+    text-decoration: none; transition: all 0.2s; margin: 4px;
+  }
+  .btn-primary { background: #58a6ff; color: #0b0f19; }
+  .btn-primary:hover { background: #79c0ff; transform: translateY(-2px); }
+  .btn-secondary { background: #1e2a3a; color: #e1e7f0; border: 1px solid #30363d; }
+  .btn-secondary:hover { background: #2a3a50; transform: translateY(-2px); }
+
+  /* Section */
+  .section { padding: 60px 0; border-bottom: 1px solid #1a2332; }
+  .section h2 { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  .section h2 .num { color: #58a6ff; }
+  .section .subtitle { color: #8b9ab0; font-size: 16px; margin-bottom: 32px; }
+  .divider { width: 60px; height: 3px; background: #58a6ff; border-radius: 2px; margin: 12px 0 24px; }
+
+  /* Cards */
+  .card {
+    background: #0d1520; border: 1px solid #1e2a3a; border-radius: 12px;
+    padding: 24px; margin-bottom: 20px;
+  }
+  .card h3 { font-size: 18px; color: #fff; margin-bottom: 12px; }
+  .card p { color: #8b9ab0; margin-bottom: 8px; }
+
+  /* Grid */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 768px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  /* Feature card */
+  .feature-card {
+    background: #0d1520; border: 1px solid #1e2a3a; border-radius: 12px;
+    padding: 24px; transition: all 0.2s;
+  }
+  .feature-card:hover { border-color: #58a6ff; transform: translateY(-2px); }
+  .feature-card .icon { font-size: 32px; margin-bottom: 12px; }
+  .feature-card h3 { font-size: 16px; color: #fff; margin-bottom: 8px; }
+  .feature-card p { font-size: 14px; color: #6e7f96; }
+
+  /* Pipeline */
+  .pipeline { display: flex; gap: 0; margin: 32px 0; flex-wrap: wrap; justify-content: center; }
+  .pipeline-step {
+    background: #0d1520; border: 1px solid #1e2a3a; padding: 20px 24px;
+    text-align: center; flex: 1; min-width: 150px;
+  }
+  .pipeline-step:first-child { border-radius: 12px 0 0 12px; }
+  .pipeline-step:last-child { border-radius: 0 12px 12px 0; }
+  .pipeline-step .step-num { font-size: 12px; color: #58a6ff; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .pipeline-step .step-name { font-size: 16px; color: #fff; font-weight: 600; margin: 8px 0; }
+  .pipeline-step .step-desc { font-size: 13px; color: #6e7f96; }
+  .pipeline-arrow { color: #30363d; font-size: 24px; display: flex; align-items: center; padding: 0 8px; }
+
+  /* Feature list */
+  .feature-list { list-style: none; padding: 0; }
+  .feature-list li { padding: 8px 0; border-bottom: 1px solid #1a2332; font-size: 14px; color: #e1e7f0; }
+  .feature-list li:last-child { border-bottom: none; }
+  .feature-list li::before { content: "âœ" "; color: #3fb950; margin-right: 8px; }
+
+  /* Stats */
+  .stat-card { text-align: center; padding: 24px; background: #0d1520; border: 1px solid #1e2a3a; border-radius: 12px; }
+  .stat-card .num { font-size: 36px; font-weight: 800; color: #58a6ff; }
+  .stat-card .desc { font-size: 13px; color: #6e7f96; margin-top: 4px; }
+
+  /* Tags */
+  .tag { display: inline-block; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; background: rgba(88,166,255,0.12); color: #58a6ff; margin: 3px; }
+
+  /* Code */
+  code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    background: #1a2332; padding: 2px 8px; border-radius: 4px; font-size: 14px; color: #f0f6fc;
+  }
+  pre {
+    background: #0d1520; padding: 20px; border-radius: 8px; overflow-x: auto;
+    font-size: 14px; line-height: 1.6; border: 1px solid #1e2a3a; color: #e1e7f0;
+  }
+
+  /* Footer */
+  footer { text-align: center; padding: 40px 0; color: #6e7f96; font-size: 13px; }
+  footer a { color: #58a6ff; text-decoration: none; }
+
+  /* Install steps */
+  .install-step { display: flex; gap: 16px; margin-bottom: 20px; align-items: flex-start; }
+  .install-step .step { width: 32px; height: 32px; border-radius: 50%; background: #58a6ff; color: #0b0f19; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+  .install-step .content { flex: 1; }
+  .install-step .content h4 { font-size: 15px; color: #fff; margin-bottom: 4px; }
+  .install-step .content p { color: #8b9ab0; font-size: 14px; }
+
+  .inline-code { background: #1a2332; padding: 1px 6px; border-radius: 4px; font-family: monospace; font-size: 13px; color: #f0f6fc; }
+</style>
+</head>
+<body>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="badge">v2.0.0 — Open Source</div>
+    <h1>Auto<span>BB</span></h1>
+    <p class="tagline">Automated Bug Bounty Toolkit for Windows — <br>Reconnaissance → Scanning → Vulnerability Assessment → Reporting</p>
+    <div style="margin-top:24px;">
+      <a href="https://github.com/Farhaan-jpg/AutoBB" class="btn btn-primary">View on GitHub</a>
+      <a href="#install" class="btn btn-secondary">Install Now</a>
+    </div>
+    <div style="margin-top: 24px;">
+      <span class="tag">Go 1.21+</span>
+      <span class="tag">Windows</span>
+      <span class="tag">Linux</span>
+      <span class="tag">macOS</span>
+      <span class="tag">Single Binary</span>
+    </div>
+  </div>
+</section>
+
+<!-- Stats -->
+<section class="section" style="padding: 40px 0;">
+  <div class="container">
+    <div class="grid-4">
+      <div class="stat-card"><div class="num">7+</div><div class="desc">Vulnerability Checks</div></div>
+      <div class="stat-card"><div class="num">4</div><div class="desc">Pipeline Phases</div></div>
+      <div class="stat-card"><div class="num">3</div><div class="desc">Report Formats</div></div>
+      <div class="stat-card"><div class="num">1</div><div class="desc">Command</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Pipeline Overview -->
+<section class="section" id="features">
+  <div class="container">
+    <h2><span class="num">01</span> Pipeline Overview</h2>
+    <div class="divider"></div>
+    <p class="subtitle">Four phases of automated security testing in a single pipeline.</p>
+
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-num">Phase 1</div>
+        <div class="step-name">Reconnaissance</div>
+        <div class="step-desc">Subdomains, DNS, HTTP probing, tech detection, URL discovery</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <div class="step-num">Phase 2</div>
+        <div class="step-name">Scanning</div>
+        <div class="step-desc">Port scanning, directory brute-force, parameter discovery</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <div class="step-num">Phase 3</div>
+        <div class="step-name">Vulnerability</div>
+        <div class="step-desc">XSS, SQLi, SSRF, IDOR, CORS, headers, API, Nuclei</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <div class="step-num">Phase 4</div>
+        <div class="step-name">Reporting</div>
+        <div class="step-desc">HTML, Markdown, JSON with educational content</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section">
+  <div class="container">
+    <h2><span class="num">02</span> Features</h2>
+    <div class="divider"></div>
+    <p class="subtitle">What makes AutoBB different.</p>
+
+    <div class="grid-3">
+      <div class="feature-card">
+        <div class="icon">🎓</div>
+        <h3>Built-in Education</h3>
+        <p>Every finding includes vulnerability explanations and step-by-step manual testing tutorials. Perfect for learning bug bounty.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">⚡</div>
+        <h3>End-to-End Automation</h3>
+        <p>One command runs the complete pipeline: recon → scan → vuln → report. No manual intervention needed.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📊</div>
+        <h3>Professional Reports</h3>
+        <p>Styled HTML reports with charts, risk scoring, finding details, and educational reference sections.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🔍</div>
+        <h3>Multi-Source Recon</h3>
+        <p>crt.sh, SecurityTrails, Shodan, DNS brute-force, Wayback Machine — multiple sources for maximum coverage.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🛡️</div>
+        <h3>7+ Vuln Checks</h3>
+        <p>XSS, SQLi, SSRF, IDOR, CORS, open redirect, security headers, API fuzzing, and Nuclei integration.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🎯</div>
+        <h3>Target-Specific Testing</h3>
+        <p>Manual testing steps adapt to your target domain. Reports include tests tailored to the actual target.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Vulnerability Checks -->
+<section class="section">
+  <div class="container">
+    <h2><span class="num">03</span> Vulnerability Checks</h2>
+    <div class="divider"></div>
+    <p class="subtitle">Comprehensive automated security testing.</p>
+    <div class="card">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr><th style="text-align:left;padding:10px 14px;border-bottom:1px solid #1e2a3a;color:#6e7f96;font-size:12px;">Module</th><th style="text-align:left;padding:10px 14px;border-bottom:1px solid #1e2a3a;color:#6e7f96;font-size:12px;">Severity</th><th style="text-align:left;padding:10px 14px;border-bottom:1px solid #1e2a3a;color:#6e7f96;font-size:12px;">Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:10px 14px;border-bottom:1px solid #1a2332;">Security Headers</td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;"><span style="color:#d29922;">Medium</span></td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;color:#8b9ab0;">HSTS, XFO, CSP, X-Content-Type-Options, and more</td></tr>
+          <tr><td style="padding:10px 14px;border-bottom:1px solid #1a2332;">CORS</td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;"><span style="color:#f85149;">Critical/High</span></td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;color:#8b9ab0;">Origin reflection, credentialed misconfigurations</td></tr>
+          <tr><td style="padding:10px 14px;border-bottom:1px solid #1a2332;">Open Redirect</td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;"><span style="color:#d29922;">Medium</span></td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;color:#8b9ab0;">34+ redirect parameters with URL payloads</td></tr>
+          <tr><td style="padding:10px 14px;border-bottom:1px solid #1a2332;">XSS</td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;"><span style="color:#f85149;">High</span></td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;color:#8b9ab0;">12 payload styles, context-aware reflection detection</td></tr>
+          <tr><td style="padding:10px 14px;border-bottom:1px solid #1a2332;">SQL Injection</td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;"><span style="color:#f85149;">Critical</span></td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;color:#8b9ab0;">Error-based (30+ patterns) + time-based detection</td></tr>
+          <tr><td style="padding:10px 14px;border-bottom:1px solid #1a2332;">SSRF</td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;"><span style="color:#f85149;">High</span></td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;color:#8b9ab0;">Cloud metadata, localhost, file:// protocol tests</td></tr>
+          <tr><td style="padding:10px 14px;border-bottom:1px solid #1a2332;">IDOR</td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;"><span style="color:#f85149;">High</span></td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;color:#8b9ab0;">Numeric ID manipulation with response comparison</td></tr>
+          <tr><td style="padding:10px 14px;border-bottom:1px solid #1a2332;">API Fuzzing</td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;"><span style="color:#f85149;">High</span></td><td style="padding:10px 14px;border-bottom:1px solid #1a2332;color:#8b9ab0;">40+ API paths, auth bypass, excessive data exposure</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Installation -->
+<section class="section" id="install">
+  <div class="container">
+    <h2><span class="num">04</span> Installation</h2>
+    <div class="divider"></div>
+    <p class="subtitle">Get started in under a minute.</p>
+
+    <div class="card">
+      <h3>Prerequisites</h3>
+      <ul class="feature-list">
+        <li>Go 1.21+ — <a href="https://go.dev/dl/" style="color:#58a6ff;">Download Go</a></li>
+        <li>Git — <a href="https://git-scm.com/downloads" style="color:#58a6ff;">Download Git</a></li>
+        <li>Optional: <a href="https://github.com/projectdiscovery/nuclei" style="color:#58a6ff;">Nuclei</a> for template-based scanning</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Quick Install</h3>
+      <div class="install-step">
+        <div class="step">1</div>
+        <div class="content">
+          <h4>Clone the repository</h4>
+          <p>Run <code>git clone https://github.com/Farhaan-jpg/AutoBB.git</code></p>
+        </div>
+      </div>
+      <div class="install-step">
+        <div class="step">2</div>
+        <div class="content">
+          <h4>Build the binary</h4>
+          <p>Run <code>cd AutoBB && go build -ldflags="-s -w" -o autobb.exe .</code></p>
+        </div>
+      </div>
+      <div class="install-step">
+        <div class="step">3</div>
+        <div class="content">
+          <h4>Start scanning</h4>
+          <p>Run <code>autobb run example.com</code> or use the interactive setup: <code>autobb setup</code></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Start -->
+<section class="section">
+  <div class="container">
+    <h2><span class="num">05</span> Quick Start</h2>
+    <div class="divider"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Command Line</h3>
+        <pre># Full pipeline
+autobb run example.com
+
+# Interactive setup wizard
+autobb setup
+
+# Individual phases
+autobb recon example.com
+autobb scan example.com
+autobb vuln example.com
+
+# With custom config
+autobb run --config myconfig.yaml example.com</pre>
+      </div>
+      <div class="card">
+        <h3>Output</h3>
+        <pre>output/
+├── report.html      # Professional HTML report
+├── report.md        # Markdown report
+└── findings.json    # Machine-readable JSON</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Report Example -->
+<section class="section">
+  <div class="container">
+    <h2><span class="num">06</span> Report Features</h2>
+    <div class="divider"></div>
+    <p class="subtitle">Professional-grade reports with educational content built in.</p>
+    <div class="grid-2">
+      <div class="feature-card">
+        <div class="icon">📋</div>
+        <h3>Executive Summary</h3>
+        <p>Risk scoring, severity breakdown with charts, and overall security posture assessment.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🔍</div>
+        <h3>Full Recon Data</h3>
+        <p>Complete subdomain list, live endpoints, discovered URLs, technologies, and directory findings.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📖</div>
+        <h3>Bug Explanations</h3>
+        <p>Every vulnerability includes a clear explanation of what it is, types, and real-world impact.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🔧</div>
+        <h3>Manual Testing Steps</h3>
+        <p>Step-by-step tutorials adapted to your target domain. Great for learning and verification.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🛡️</div>
+        <h3>Remediation Guidance</h3>
+        <p>Actionable fix recommendations for every finding, including CWE references and CVSS scores.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📈</div>
+        <h3>Risk Scoring</h3>
+        <p>Quantitative risk scoring with severity multipliers and overall risk rating (Critical/High/Medium/Low).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Education -->
+<section class="section">
+  <div class="container">
+    <h2><span class="num">07</span> Built-in Education</h2>
+    <div class="divider"></div>
+    <p class="subtitle">Every finding includes learning content — perfect for bug bounty beginners.</p>
+    <div class="card">
+      <h3>📖 Learning Description</h3>
+      <p style="color:#e1e7f0;font-size:14px;border-left:3px solid #58a6ff;padding-left:16px;margin:12px 0;">
+        "Cross-Site Scripting (XSS) is a vulnerability that allows attackers to inject malicious scripts
+        into web pages viewed by other users. It occurs when an application includes user-supplied data
+        in web pages without proper validation or escaping."
+      </p>
+    </div>
+    <div class="card">
+      <h3>📝 Manual Testing Tutorial</h3>
+      <p style="color:#e1e7f0;font-size:14px;border-left:3px solid #d29922;padding-left:16px;margin:12px 0;">
+        "Step 1: Find input points — Look for URL parameters (e.g., ?q=search, ?id=123)...<br>
+        Step 2: Test with a simple payload — Enter or inject: &lt;script&gt;alert(1)&lt;/script&gt;...<br>
+        Step 3: Check the response — Look at the page source..."
+      </p>
+    </div>
+    <div class="card">
+      <h3>🔧 Remediation</h3>
+      <p style="color:#e1e7f0;font-size:14px;border-left:3px solid #3fb950;padding-left:16px;margin:12px 0;">
+        "Validate and sanitize all user input. Use context-aware output encoding for HTML,
+        JavaScript, CSS, and URL contexts. Implement Content-Security-Policy headers."
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <p>AutoBB — Automated Bug Bounty Toolkit</p>
+  <p style="margin-top: 4px;">Built with Go for the security research community.</p>
+  <p style="margin-top: 12px;">
+    <a href="https://github.com/Farhaan-jpg/AutoBB">GitHub</a> •
+    <a href="https://github.com/Farhaan-jpg/AutoBB/issues">Issues</a> •
+    <a href="https://github.com/Farhaan-jpg/AutoBB/discussions">Discussions</a>
+  </p>
+  <p style="margin-top: 12px; font-size: 11px;">Use responsibly. Only test targets you have authorized permission to assess.</p>
+</footer>
+
+</body>
+</html>

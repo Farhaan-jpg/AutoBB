@@ -22,10 +22,10 @@ var runCmd = &cobra.Command{
 	Use:   "run [domain]",
 	Short: "Run full pipeline (recon → scan → vuln → report)",
 	Long: `Executes the complete bug bounty pipeline:
-	  1. Reconnaissance - subdomain discovery, DNS, HTTP probing, tech detection
-	  2. Scanning - port scanning, directory brute-force, screenshots
-	  3. Vulnerability Assessment - XSS, SQLi, SSRF, IDOR, headers, CORS, etc.
-	  4. Reporting - HTML, Markdown, and JSON report generation`,
+		  1. Reconnaissance - subdomain discovery, DNS, HTTP probing, tech detection
+		  2. Scanning - port scanning, directory brute-force, screenshots
+		  3. Vulnerability Assessment - XSS, SQLi, SSRF, IDOR, headers, CORS, etc.
+		  4. Reporting - HTML, Markdown, and JSON report generation`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		domain := args[0]
@@ -87,6 +87,7 @@ var runCmd = &cobra.Command{
 		}
 		pt.PrintLog("info", fmt.Sprintf("Subdomains discovered: %d", len(subdomains)))
 		scanResult.Subdomains = len(subdomains)
+		scanResult.SubdomainList = subdomains
 		pt.CompleteTask("subdomain discovery")
 
 		// DNS enumeration
@@ -124,6 +125,7 @@ var runCmd = &cobra.Command{
 			endpoints = prober.ProbeBatch(pipelineCtx, domains, ports)
 			pt.PrintLog("info", fmt.Sprintf("Live endpoints: %d", len(endpoints)))
 			scanResult.Endpoints = len(endpoints)
+			scanResult.EndpointList = endpoints
 		}
 		pt.CompleteTask("http probing")
 
@@ -132,14 +134,23 @@ var runCmd = &cobra.Command{
 			pt.PrintLog("info", "Detecting technologies...")
 			detector := recon.NewTechDetector()
 			techCount := 0
+			var allTechs []model.Technology
+			seenTech := make(map[string]bool)
 			for i := range endpoints {
 				techs := detector.Detect(&endpoints[i])
 				if len(techs) > 0 {
 					endpoints[i].Technologies = techs
 					techCount += len(techs)
+					for _, t := range techs {
+						if !seenTech[t.Name] {
+							allTechs = append(allTechs, t)
+							seenTech[t.Name] = true
+						}
+					}
 				}
 			}
 			scanResult.Technologies = techCount
+			scanResult.TechnologyList = allTechs
 			pt.PrintLog("info", fmt.Sprintf("Technologies detected: %d", techCount))
 		}
 		pt.CompleteTask("tech detection")
@@ -154,6 +165,7 @@ var runCmd = &cobra.Command{
 				pt.PrintLog("warn", fmt.Sprintf("URL discovery error: %v", err))
 			}
 			scanResult.URLs = len(urls)
+			scanResult.URLList = urls
 			pt.PrintLog("info", fmt.Sprintf("URLs discovered: %d", len(urls)))
 		}
 		pt.CompleteTask("url discovery")
@@ -210,6 +222,7 @@ var runCmd = &cobra.Command{
 				cfg.GetDuration(),
 			)
 			dirCount := 0
+			var dirList []string
 			for _, ep := range endpoints {
 				results, derr := bruteforcer.Scan(pipelineCtx, ep.URL)
 				if derr != nil {
@@ -217,10 +230,12 @@ var runCmd = &cobra.Command{
 				}
 				dirCount += len(results)
 				for _, r := range results {
+					dirList = append(dirList, r.URL)
 					pt.PrintLog("debug", fmt.Sprintf("  [%d] %s", r.StatusCode, r.URL))
 				}
 			}
 			scanResult.Directories = dirCount
+			scanResult.DirectoryList = dirList
 			pt.PrintLog("info", fmt.Sprintf("Directories discovered: %d", dirCount))
 		}
 		pt.CompleteTask("directory brute-force")
@@ -425,6 +440,15 @@ var runCmd = &cobra.Command{
 
 		scanResult.EndTime = time.Now()
 		scanResult.Status = "completed"
+
+		// Replace placeholders in educational content with actual target domain
+		for i := range scanResult.Findings {
+			scanResult.Findings[i].ManualTestingSteps = replaceTargetPlaceholder(
+				scanResult.Findings[i].ManualTestingSteps,
+				domain,
+			)
+		}
+
 		store.SaveScanResult(scanResult)
 
 		outputDir := cfg.Report.OutputDir
@@ -490,6 +514,53 @@ var runCmd = &cobra.Command{
 
 		return nil
 	},
+}
+
+// replaceTargetPlaceholder replaces "target.com" / "example.com" / "YOUR-SERVER"
+// in manual testing steps with the actual domain being tested.
+func replaceTargetPlaceholder(steps string, domain string) string {
+	if steps == "" {
+		return steps
+	}
+	result := ""
+	in := []byte(steps)
+	out := make([]byte, 0, len(in)*2)
+	i := 0
+	for i < len(in) {
+		// Try to match known placeholders at this position
+		rest := string(in[i:])
+		matched := false
+
+		replacements := []struct {
+			old string
+			new string
+		}{
+			{"https://target.com", "https://" + domain},
+			{"http://target.com", "http://" + domain},
+			{"target.com", domain},
+			{"https://example.com", "https://" + domain},
+			{"http://example.com", "http://" + domain},
+			{"example.com", domain},
+			{"YOUR-SERVER", domain},
+			{"your-server.com", domain},
+		}
+
+		for _, r := range replacements {
+			if len(rest) >= len(r.old) && rest[:len(r.old)] == r.old {
+				out = append(out, []byte(r.new)...)
+				i += len(r.old)
+				matched = true
+				break
+			}
+		}
+
+		if !matched {
+			out = append(out, in[i])
+			i++
+		}
+	}
+	result = string(out)
+	return result
 }
 
 func min(a, b int) int {
