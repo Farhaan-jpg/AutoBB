@@ -254,13 +254,14 @@ var runCmd = &cobra.Command{
 		}
 		pt.CompleteTask("security headers")
 
-		// CORS
+		// CORS (limit to 20 endpoints to avoid hanging)
 		if cfg.Vuln.CORS.Enabled && len(endpoints) > 0 {
 			pt.PrintLog("info", "Testing CORS misconfigurations...")
 			checker := vulnlib.NewCORSChecker()
-			endpointURLs := make([]string, len(endpoints))
-			for i, ep := range endpoints {
-				endpointURLs[i] = ep.URL
+			maxEndpoints := min(len(endpoints), 20)
+			endpointURLs := make([]string, maxEndpoints)
+			for i := 0; i < maxEndpoints; i++ {
+				endpointURLs[i] = endpoints[i].URL
 			}
 			findings := checker.TestBatch(pipelineCtx, endpointURLs)
 			for i := range findings {

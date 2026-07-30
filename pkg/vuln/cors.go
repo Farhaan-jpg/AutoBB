@@ -37,6 +37,13 @@ func (c *CORSChecker) Test(ctx context.Context, urlStr string, testOrigins []str
 	var findings []model.Finding
 
 	for _, origin := range testOrigins {
+		// Check for cancellation before each origin test
+		select {
+		case <-ctx.Done():
+			return findings
+		default:
+		}
+
 		result := c.testOrigin(ctx, urlStr, origin)
 		if result.Vulnerable {
 			finding := model.Finding{
@@ -119,6 +126,13 @@ func (c *CORSChecker) TestBatch(ctx context.Context, urls []string) []model.Find
 
 	var allFindings []model.Finding
 	for _, url := range urls {
+		// Check for cancellation before each URL
+		select {
+		case <-ctx.Done():
+			return allFindings
+		default:
+		}
+
 		findings := c.Test(ctx, url, testOrigins)
 		allFindings = append(allFindings, findings...)
 	}

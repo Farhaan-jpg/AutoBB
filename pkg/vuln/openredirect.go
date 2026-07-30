@@ -37,6 +37,13 @@ func (o *OpenRedirectChecker) Test(ctx context.Context, baseURL string, payloadU
 
 	for _, param := range params {
 		for _, payload := range payloadURLs {
+			// Check for cancellation before each request
+			select {
+			case <-ctx.Done():
+				return findings
+			default:
+			}
+
 			// Build test URL
 			sep := "?"
 			if strings.Contains(baseURL, "?") {
