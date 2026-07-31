@@ -1,4 +1,4 @@
-module github.com/farha/autobb
+module github.com/Farhaan-jpg/autobb
 
 go 1.21
 
@@ -17,3 +17,4 @@ require (
 	github.com/spf13/pflag v1.0.5 // indirect
 	golang.org/x/sys v0.20.0 // indirect
 )
+

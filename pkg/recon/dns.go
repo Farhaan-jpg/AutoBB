@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // DNSEntry represents a single DNS resolution record.
@@ -176,3 +176,4 @@ func isExternalCNAME(target string) bool {
 	}
 	return false
 }
+

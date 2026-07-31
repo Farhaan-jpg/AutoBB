@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // HeaderCheck represents a security header check.
@@ -190,3 +190,4 @@ func severityToCVSS(s model.Severity) float64 {
 		return 1.0
 	}
 }
+

@@ -80,7 +80,7 @@
   .feature-list { list-style: none; padding: 0; }
   .feature-list li { padding: 8px 0; border-bottom: 1px solid #1a2332; font-size: 14px; color: #e1e7f0; }
   .feature-list li:last-child { border-bottom: none; }
-  .feature-list li::before { content: "âœ" "; color: #3fb950; margin-right: 8px; }
+  .feature-list li::before { content: "✓"; color: #3fb950; margin-right: 8px; }
 
   /* Stats */
   .stat-card { text-align: center; padding: 24px; background: #0d1520; border: 1px solid #1e2a3a; border-radius: 12px; }
@@ -121,17 +121,17 @@
   <div class="container">
     <div class="badge">v2.0.0 — Open Source</div>
     <h1>Auto<span>BB</span></h1>
-    <p class="tagline">Automated Bug Bounty Toolkit for Windows — <br>Reconnaissance → Scanning → Vulnerability Assessment → Reporting</p>
+    <p class="tagline">Automated Bug Bounty Toolkit for Windows — <br>Double-clickable GUI + headless CLI <br>Reconnaissance → Scanning → Vulnerability Assessment → Reporting</p>
     <div style="margin-top:24px;">
       <a href="https://github.com/Farhaan-jpg/AutoBB" class="btn btn-primary">View on GitHub</a>
       <a href="#install" class="btn btn-secondary">Install Now</a>
     </div>
     <div style="margin-top: 24px;">
       <span class="tag">Go 1.21+</span>
-      <span class="tag">Windows</span>
-      <span class="tag">Linux</span>
-      <span class="tag">macOS</span>
-      <span class="tag">Single Binary</span>
+      <span class="tag">Windows GUI</span>
+      <span class="tag">CLI</span>
+      <span class="tag">Scope Enforcement</span>
+      <span class="tag">Custom Headers</span>
     </div>
   </div>
 </section>
@@ -192,6 +192,11 @@
 
     <div class="grid-3">
       <div class="feature-card">
+        <div class="icon">🖥️</div>
+        <h3>Windows GUI</h3>
+        <p>Double-click <code style="background:#1a2332;padding:1px 6px;border-radius:4px;">autobb-gui.exe</code> — a browser panel runs the scan, streams live output, and links the reports. No command line needed.</p>
+      </div>
+      <div class="feature-card">
         <div class="icon">🎓</div>
         <h3>Built-in Education</h3>
         <p>Every finding includes vulnerability explanations and step-by-step manual testing tutorials. Perfect for learning bug bounty.</p>
@@ -218,8 +223,13 @@
       </div>
       <div class="feature-card">
         <div class="icon">🎯</div>
-        <h3>Target-Specific Testing</h3>
-        <p>Manual testing steps adapt to your target domain. Reports include tests tailored to the actual target.</p>
+        <h3>Scope Enforcement</h3>
+        <p>In-scope-only mode checks every host against your include/exclude lists and drops anything out of scope, with warnings.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🧾</div>
+        <h3>Program Headers</h3>
+        <p>Send required tracking headers (e.g. <code style="background:#1a2332;padding:1px 6px;border-radius:4px;">X-Correlation-Id</code>) on every request via <code style="background:#1a2332;padding:1px 6px;border-radius:4px;">custom_headers</code>.</p>
       </div>
     </div>
   </div>
@@ -279,15 +289,15 @@
       <div class="install-step">
         <div class="step">2</div>
         <div class="content">
-          <h4>Build the binary</h4>
-          <p>Run <code>cd AutoBB && go build -ldflags="-s -w" -o autobb.exe .</code></p>
+          <h4>Build the binaries</h4>
+          <p>Run <code>cd AutoBB && go build -o autobb.exe . && go build -o autobb-gui.exe ./gui</code></p>
         </div>
       </div>
       <div class="install-step">
         <div class="step">3</div>
         <div class="content">
           <h4>Start scanning</h4>
-          <p>Run <code>autobb run example.com</code> or use the interactive setup: <code>autobb setup</code></p>
+          <p>Double-click <code>autobb-gui.exe</code> (GUI, runs in your browser), or use the CLI: <code>autobb run example.com</code> or <code>autobb setup</code></p>
         </div>
       </div>
     </div>

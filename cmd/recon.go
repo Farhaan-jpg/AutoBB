@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/farha/autobb/pkg/db"
-	"github.com/farha/autobb/pkg/model"
-	"github.com/farha/autobb/pkg/recon"
-	"github.com/farha/autobb/pkg/target"
+	"github.com/Farhaan-jpg/autobb/pkg/db"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/recon"
+	"github.com/Farhaan-jpg/autobb/pkg/target"
 	"github.com/spf13/cobra"
 )
 
@@ -22,6 +22,9 @@ and detects technologies for the target domain.`,
 		domain := args[0]
 		cfg := GetConfig()
 		log := GetLogger()
+
+		// Scope enforcement (nil when in_scope_only is disabled)
+		scopeChecker := makeScopeChecker(cfg)
 
 		log.Info("Starting reconnaissance on: %s", domain)
 		log.Info("Using %d concurrent workers", cfg.RateLimit.Concurrency)
@@ -50,6 +53,7 @@ and detects technologies for the target domain.`,
 		if err != nil {
 			log.Warn("Subdomain discovery error: %v", err)
 		}
+		subdomains = filterSubdomains(log, scopeChecker, subdomains)
 		log.Info("Found %d subdomains", len(subdomains))
 
 		// DNS enumeration
@@ -75,15 +79,13 @@ and detects technologies for the target domain.`,
 		if cfg.Recon.HTTPProbe {
 			log.Info("Probing HTTP services")
 			prober := recon.NewHTTPProber(cfg.RateLimit.Concurrency, cfg.GetDuration())
-			domains := make([]string, 0, len(resolvedSubs))
-			for _, s := range resolvedSubs {
-				domains = append(domains, s.FQDN)
-			}
+			domains := probeDomains(resolvedSubs, domain)
 			ports := cfg.Scan.PortScan.Ports
 			if !cfg.Scan.PortScan.Enabled {
 				ports = []int{80, 443}
 			}
 			endpoints = prober.ProbeBatch(cmd.Context(), domains, ports)
+			endpoints = filterEndpoints(log, scopeChecker, endpoints)
 			log.Info("Found %d live endpoints", len(endpoints))
 		}
 
@@ -112,6 +114,7 @@ and detects technologies for the target domain.`,
 			if err != nil {
 				log.Warn("URL discovery error: %v", err)
 			}
+			urls = filterURLs(log, scopeChecker, urls)
 			log.Info("Discovered %d URLs", len(urls))
 		}
 
@@ -170,3 +173,4 @@ and detects technologies for the target domain.`,
 func init() {
 	rootCmd.AddCommand(reconCmd)
 }
+

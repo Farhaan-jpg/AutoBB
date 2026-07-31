@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/farha/autobb/pkg/collector"
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // SSRFChecker tests for Server-Side Request Forgery vulnerabilities.
@@ -20,30 +21,28 @@ type SSRFChecker struct {
 // NewSSRFChecker creates a new SSRF checker.
 func NewSSRFChecker() *SSRFChecker {
 	return &SSRFChecker{
-		client: &http.Client{
-			Timeout: 15 * time.Second,
-		},
+		client: httpx.NewClient(15 * time.Second),
 	}
 }
 
 // TestURLs returns a list of URLs to test for SSRF.
 func SSRFTestURLs() []string {
 	return []string{
-		"http://169.254.169.254/latest/meta-data/",        // AWS metadata
-		"http://169.254.169.254/latest/user-data/",        // AWS user data
-		"http://metadata.google.internal/",                // GCP metadata
-		"http://100.100.100.200/latest/meta-data/",        // Alibaba Cloud
-		"http://127.0.0.1/",                                // Localhost
-		"http://localhost/",                                // Localhost
-		"http://[::1]/",                                    // IPv6 localhost
-		"http://0.0.0.0/",                                 // All interfaces
-		"http://10.0.0.1/",                                 // Private IP range
-		"http://172.16.0.1/",                               // Private IP range
-		"http://192.168.1.1/",                              // Private IP range
-		"file:///etc/passwd",                               // File protocol
-		"file:///c:/windows/system32/drivers/etc/hosts",    // Windows file
-		"dict://127.0.0.1:6379/config",                    // Redis via dict protocol
-		"gopher://127.0.0.1:6379/_",                        // Redis via gopher
+		"http://169.254.169.254/latest/meta-data/",      // AWS metadata
+		"http://169.254.169.254/latest/user-data/",      // AWS user data
+		"http://metadata.google.internal/",              // GCP metadata
+		"http://100.100.100.200/latest/meta-data/",      // Alibaba Cloud
+		"http://127.0.0.1/",                             // Localhost
+		"http://localhost/",                             // Localhost
+		"http://[::1]/",                                 // IPv6 localhost
+		"http://0.0.0.0/",                               // All interfaces
+		"http://10.0.0.1/",                              // Private IP range
+		"http://172.16.0.1/",                            // Private IP range
+		"http://192.168.1.1/",                           // Private IP range
+		"file:///etc/passwd",                            // File protocol
+		"file:///c:/windows/system32/drivers/etc/hosts", // Windows file
+		"dict://127.0.0.1:6379/config",                  // Redis via dict protocol
+		"gopher://127.0.0.1:6379/_",                     // Redis via gopher
 	}
 }
 
@@ -95,17 +94,17 @@ func (s *SSRFChecker) TestEndpoint(ctx context.Context, baseURL string, testURLs
 			// Indicators of SSRF success
 			if hasSSRFIndicator(bodyStr, testURL) {
 				finding := model.Finding{
-					ID:          fmt.Sprintf("SSRF-%d", time.Now().UnixNano()%100000),
-					Title:       "Server-Side Request Forgery (SSRF)",
+					ID:    fmt.Sprintf("SSRF-%d", time.Now().UnixNano()%100000),
+					Title: "Server-Side Request Forgery (SSRF)",
 					Description: fmt.Sprintf("A potential SSRF vulnerability was detected "+
 						"in the '%s' parameter. The server made a request to '%s' "+
 						"and returned the response.", param, testURL),
-					Severity:    model.SeverityHigh,
-					Type:        model.VulnTypeSSRF,
-					URL:         urlStr,
-					Parameter:   param,
-					Payload:     testURL,
-					Evidence:    fmt.Sprintf("Test URL: %s\nParam: %s\nTarget: %s\nResponse snippet: %s", urlStr, param, testURL, truncateStr(bodyStr, 500)),
+					Severity:  model.SeverityHigh,
+					Type:      model.VulnTypeSSRF,
+					URL:       urlStr,
+					Parameter: param,
+					Payload:   testURL,
+					Evidence:  fmt.Sprintf("Test URL: %s\nParam: %s\nTarget: %s\nResponse snippet: %s", urlStr, param, testURL, truncateStr(bodyStr, 500)),
 					Remediation: "Implement a whitelist of allowed URLs for server-side requests. " +
 						"Block requests to private IP ranges and cloud metadata endpoints. " +
 						"Use a URL parser to validate the scheme and host.",
@@ -159,3 +158,4 @@ func hasSSRFIndicator(body, testURL string) bool {
 
 	return false
 }
+

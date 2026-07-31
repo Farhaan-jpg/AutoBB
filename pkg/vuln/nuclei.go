@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // NucleiRunner runs nuclei templates against targets.
@@ -233,3 +233,4 @@ func extractCWEDescription(desc string) int {
 	}
 	return 0
 }
+

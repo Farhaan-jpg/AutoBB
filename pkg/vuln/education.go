@@ -1,6 +1,6 @@
 package vuln
 
-import "github.com/farha/autobb/pkg/model"
+import "github.com/Farhaan-jpg/autobb/pkg/model"
 
 // AddEducation adds educational content to a finding based on its type.
 func AddEducation(f *model.Finding) {
@@ -376,3 +376,4 @@ sometimes produce false positives.`
 5. Document proof-of-concept (screenshots, request/response pairs).`
 	}
 }
+

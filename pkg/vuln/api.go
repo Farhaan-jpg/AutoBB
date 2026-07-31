@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/farha/autobb/pkg/collector"
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // APIFuzzer tests API endpoints for security issues.
@@ -20,9 +21,7 @@ type APIFuzzer struct {
 // NewAPIFuzzer creates a new API fuzzer.
 func NewAPIFuzzer() *APIFuzzer {
 	return &APIFuzzer{
-		client: &http.Client{
-			Timeout: 10 * time.Second,
-		},
+		client: httpx.NewClient(10 * time.Second),
 	}
 }
 
@@ -71,16 +70,16 @@ func (a *APIFuzzer) TestEndpoint(ctx context.Context, baseURL string) []model.Fi
 				// Check for authentication bypass
 				if isAccessibleWithoutAuth(resp, bodyStr) {
 					finding := model.Finding{
-						ID:          fmt.Sprintf("API-%d", time.Now().UnixNano()%100000),
-						Title:       "Exposed API Endpoint",
+						ID:    fmt.Sprintf("API-%d", time.Now().UnixNano()%100000),
+						Title: "Exposed API Endpoint",
 						Description: fmt.Sprintf("API endpoint '%s' is publicly accessible "+
 							"without authentication. This may expose sensitive data or functionality.",
 							path),
-						Severity:    model.SeverityHigh,
-						Type:        model.VulnTypeAPIFlaw,
-						URL:         url,
-						Parameter:   "",
-						Evidence:    fmt.Sprintf("Path: %s\nStatus: %d\nResponse preview: %s", path, resp.StatusCode, truncateStr(bodyStr, 200)),
+						Severity:  model.SeverityHigh,
+						Type:      model.VulnTypeAPIFlaw,
+						URL:       url,
+						Parameter: "",
+						Evidence:  fmt.Sprintf("Path: %s\nStatus: %d\nResponse preview: %s", path, resp.StatusCode, truncateStr(bodyStr, 200)),
 						Remediation: "Ensure API endpoints require proper authentication. " +
 							"Implement rate limiting and input validation.",
 						CWE:       306,
@@ -98,15 +97,15 @@ func (a *APIFuzzer) TestEndpoint(ctx context.Context, baseURL string) []model.Fi
 		if resp.StatusCode >= 400 && resp.StatusCode < 500 {
 			if containsSensitiveInfo(bodyStr) {
 				finding := model.Finding{
-					ID:          fmt.Sprintf("API-INF-%d", time.Now().UnixNano()%100000),
-					Title:       "API Information Disclosure",
+					ID:    fmt.Sprintf("API-INF-%d", time.Now().UnixNano()%100000),
+					Title: "API Information Disclosure",
 					Description: fmt.Sprintf("The API endpoint '%s' returns sensitive "+
 						"information in error responses when accessed without proper authentication.",
 						path),
-					Severity:    model.SeverityMedium,
-					Type:        model.VulnTypeInfoDisclosure,
-					URL:         url,
-					Evidence:    fmt.Sprintf("Path: %s\nStatus: %d\nResponse: %s", path, resp.StatusCode, truncateStr(bodyStr, 300)),
+					Severity: model.SeverityMedium,
+					Type:     model.VulnTypeInfoDisclosure,
+					URL:      url,
+					Evidence: fmt.Sprintf("Path: %s\nStatus: %d\nResponse: %s", path, resp.StatusCode, truncateStr(bodyStr, 300)),
 					Remediation: "Return generic error messages without stack traces or " +
 						"internal information. Use proper error handling middleware.",
 					CWE:       200,
@@ -166,3 +165,4 @@ func containsSensitiveInfo(body string) bool {
 	}
 	return false
 }
+

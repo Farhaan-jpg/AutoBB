@@ -11,7 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // SubdomainCollector handles subdomain discovery from various sources.
@@ -25,9 +26,7 @@ type SubdomainCollector struct {
 // NewSubdomainCollector creates a new subdomain collector.
 func NewSubdomainCollector(apiKeys map[string]string, wordlist []string, concurrency int) *SubdomainCollector {
 	return &SubdomainCollector{
-		client: &http.Client{
-			Timeout: 30 * time.Second,
-		},
+		client:      httpx.NewClient(30 * time.Second),
 		wordlist:    wordlist,
 		apiKeys:     apiKeys,
 		concurrency: concurrency,
@@ -181,9 +180,9 @@ func (s *SubdomainCollector) DiscoverFromShodan(ctx context.Context, domain stri
 	}
 
 	var result struct {
-		Domain      string   `json:"domain"`
-		Subdomains  []string `json:"subdomains"`
-		Tags        []string `json:"tags,omitempty"`
+		Domain     string   `json:"domain"`
+		Subdomains []string `json:"subdomains"`
+		Tags       []string `json:"tags,omitempty"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		return nil, fmt.Errorf("decoding shodan response: %w", err)
@@ -381,3 +380,4 @@ func DefaultSubdomainWordlist() []string {
 		"vue", "next", "nuxt", "gatsby", "docusaurus",
 	}
 }
+

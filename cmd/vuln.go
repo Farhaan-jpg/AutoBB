@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/farha/autobb/pkg/db"
-	"github.com/farha/autobb/pkg/model"
-	"github.com/farha/autobb/pkg/vuln"
+	"github.com/Farhaan-jpg/autobb/pkg/db"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/vuln"
 	"github.com/spf13/cobra"
 )
 
@@ -21,6 +21,9 @@ CORS misconfigurations, open redirects, security headers, and more.`,
 		domain := args[0]
 		cfg := GetConfig()
 		log := GetLogger()
+
+		// Scope enforcement (nil when in_scope_only is disabled)
+		scopeChecker := makeScopeChecker(cfg)
 
 		log.Info("Starting vulnerability assessment on: %s", domain)
 
@@ -40,6 +43,10 @@ CORS misconfigurations, open redirects, security headers, and more.`,
 		if state == nil {
 			return fmt.Errorf("no target state found for %s (run recon first)", domain)
 		}
+
+		// Re-apply scope enforcement to the persisted state as defense in depth.
+		state.URLs = filterURLs(log, scopeChecker, state.URLs)
+		state.Endpoints = filterEndpoints(log, scopeChecker, state.Endpoints)
 
 		var allFindings []model.Finding
 
@@ -220,3 +227,4 @@ CORS misconfigurations, open redirects, security headers, and more.`,
 func init() {
 	rootCmd.AddCommand(vulnCmd)
 }
+

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
 )
 
 // URLDiscoverer discovers URLs from various sources.
@@ -22,9 +24,7 @@ type URLDiscoverer struct {
 // NewURLDiscoverer creates a new URL discoverer.
 func NewURLDiscoverer(concurrency int) *URLDiscoverer {
 	return &URLDiscoverer{
-		client: &http.Client{
-			Timeout: 30 * time.Second,
-		},
+		client:      httpx.NewClient(30 * time.Second),
 		concurrency: concurrency,
 	}
 }
@@ -247,3 +247,4 @@ func (d *URLDiscoverer) DiscoverAll(ctx context.Context, domain string, waybackE
 
 	return allURLs, nil
 }
+

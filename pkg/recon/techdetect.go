@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // TechDetector detects technologies from HTTP responses.
@@ -164,3 +164,4 @@ func compilePatterns() []techPattern {
 		{Name: "Redis", Category: "Cache", regex: regexp.MustCompile(`(?i)redis`)},
 	}
 }
+

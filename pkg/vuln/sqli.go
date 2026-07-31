@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/farha/autobb/pkg/collector"
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // SQLiChecker tests for SQL injection vulnerabilities.
@@ -20,9 +21,7 @@ type SQLiChecker struct {
 // NewSQLiChecker creates a new SQLi checker.
 func NewSQLiChecker() *SQLiChecker {
 	return &SQLiChecker{
-		client: &http.Client{
-			Timeout: 30 * time.Second,
-		},
+		client: httpx.NewClient(30 * time.Second),
 	}
 }
 
@@ -101,17 +100,17 @@ func (s *SQLiChecker) testErrorBased(ctx context.Context, baseURL, param, payloa
 	for _, pattern := range errorPatterns {
 		if strings.Contains(bodyStr, strings.ToLower(pattern)) {
 			finding := &model.Finding{
-				ID:          fmt.Sprintf("SQLI-%d", time.Now().UnixNano()%100000),
-				Title:       "SQL Injection (Error-Based)",
+				ID:    fmt.Sprintf("SQLI-%d", time.Now().UnixNano()%100000),
+				Title: "SQL Injection (Error-Based)",
 				Description: fmt.Sprintf("A SQL injection vulnerability was detected in "+
 					"the '%s' parameter. Error-based injection confirmed via database "+
 					"error messages in the response.", param),
-				Severity:    model.SeverityCritical,
-				Type:        model.VulnTypeSQLi,
-				URL:         testURL,
-				Parameter:   param,
-				Payload:     payload,
-				Evidence:    fmt.Sprintf("Error pattern matched: %s\nTest URL: %s", pattern, testURL),
+				Severity:  model.SeverityCritical,
+				Type:      model.VulnTypeSQLi,
+				URL:       testURL,
+				Parameter: param,
+				Payload:   payload,
+				Evidence:  fmt.Sprintf("Error pattern matched: %s\nTest URL: %s", pattern, testURL),
 				Remediation: "Use parameterized queries (prepared statements) instead of " +
 					"string concatenation. Implement proper input validation and use " +
 					"an ORM that handles parameterization automatically.",
@@ -178,17 +177,17 @@ func (s *SQLiChecker) TestTimeBased(ctx context.Context, baseURL string, params 
 			// If response took significantly longer than expected (>= delay)
 			if elapsed >= time.Duration(delaySeconds)*time.Second {
 				finding := &model.Finding{
-					ID:          fmt.Sprintf("SQLI-T-%d", time.Now().UnixNano()%100000),
-					Title:       "SQL Injection (Time-Based Blind)",
+					ID:    fmt.Sprintf("SQLI-T-%d", time.Now().UnixNano()%100000),
+					Title: "SQL Injection (Time-Based Blind)",
 					Description: fmt.Sprintf("A time-based blind SQL injection vulnerability "+
 						"was detected in the '%s' parameter. Response delay of %v "+
 						"indicates successful injection.", param, elapsed),
-					Severity:    model.SeverityCritical,
-					Type:        model.VulnTypeSQLi,
-					URL:         testURL,
-					Parameter:   param,
-					Payload:     payload,
-					Evidence:    fmt.Sprintf("Response time: %v (expected >= %ds)", elapsed, delaySeconds),
+					Severity:  model.SeverityCritical,
+					Type:      model.VulnTypeSQLi,
+					URL:       testURL,
+					Parameter: param,
+					Payload:   payload,
+					Evidence:  fmt.Sprintf("Response time: %v (expected >= %ds)", elapsed, delaySeconds),
 					Remediation: "Use parameterized queries (prepared statements). " +
 						"Implement input validation and sanitization.",
 					CWE:       89,
@@ -222,3 +221,4 @@ func SQLiErrorPatterns() []string {
 		"driver",
 	}
 }
+

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/farha/autobb/pkg/db"
-	"github.com/farha/autobb/pkg/model"
-	"github.com/farha/autobb/pkg/scan"
+	"github.com/Farhaan-jpg/autobb/pkg/db"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/scan"
 	"github.com/spf13/cobra"
 )
 
@@ -21,6 +21,9 @@ on previously discovered endpoints. Requires recon to be run first.`,
 		domain := args[0]
 		cfg := GetConfig()
 		log := GetLogger()
+
+		// Scope enforcement (nil when in_scope_only is disabled)
+		scopeChecker := makeScopeChecker(cfg)
 
 		log.Info("Starting scanning phase on: %s", domain)
 
@@ -40,6 +43,10 @@ on previously discovered endpoints. Requires recon to be run first.`,
 		if state == nil {
 			return fmt.Errorf("no target state found for %s (run recon first)", domain)
 		}
+
+		// Re-apply scope enforcement to the persisted state as defense in depth.
+		state.Subdomains = filterSubdomains(log, scopeChecker, state.Subdomains)
+		state.Endpoints = filterEndpoints(log, scopeChecker, state.Endpoints)
 
 		scanResult := &model.ScanResult{
 			TargetDomain: domain,
@@ -143,3 +150,4 @@ on previously discovered endpoints. Requires recon to be run first.`,
 func init() {
 	rootCmd.AddCommand(scanCmd)
 }
+

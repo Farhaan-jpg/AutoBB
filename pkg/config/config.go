@@ -10,17 +10,18 @@ import (
 
 // Config is the top-level configuration structure.
 type Config struct {
-	Version   string        `yaml:"version"`
-	Target    TargetConfig  `yaml:"target"`
-	Scope     ScopeConfig   `yaml:"scope"`
-	RateLimit RateLimitCfg  `yaml:"rate_limit"`
-	Recon     ReconConfig   `yaml:"recon"`
-	Scan      ScanConfig    `yaml:"scan"`
-	Vuln      VulnConfig    `yaml:"vuln"`
-	Report    ReportCfg     `yaml:"report"`
-	DB        DBConfig      `yaml:"db"`
-	APIKeys   map[string]string `yaml:"api_keys"`
-	UI        UIConfig      `yaml:"ui"`
+	Version       string            `yaml:"version"`
+	Target        TargetConfig      `yaml:"target"`
+	Scope         ScopeConfig       `yaml:"scope"`
+	RateLimit     RateLimitCfg      `yaml:"rate_limit"`
+	Recon         ReconConfig       `yaml:"recon"`
+	Scan          ScanConfig        `yaml:"scan"`
+	Vuln          VulnConfig        `yaml:"vuln"`
+	Report        ReportCfg         `yaml:"report"`
+	DB            DBConfig          `yaml:"db"`
+	APIKeys       map[string]string `yaml:"api_keys"`
+	CustomHeaders map[string]string `yaml:"custom_headers"`
+	UI            UIConfig          `yaml:"ui"`
 }
 
 type TargetConfig struct {
@@ -42,21 +43,21 @@ type RateLimitCfg struct {
 }
 
 type ReconConfig struct {
-	SubdomainSources  []string `yaml:"subdomain_sources"`
-	BruteforceWordlist string  `yaml:"bruteforce_wordlist"`
-	ResolveDNS        bool     `yaml:"resolve_dns"`
-	HTTPProbe         bool     `yaml:"http_probe"`
-	TechDetect        bool     `yaml:"tech_detect"`
-	URLDiscovery      bool     `yaml:"url_discovery"`
-	CrawlDepth        int      `yaml:"crawl_depth"`
-	WaybackEnabled    bool     `yaml:"wayback_enabled"`
+	SubdomainSources   []string `yaml:"subdomain_sources"`
+	BruteforceWordlist string   `yaml:"bruteforce_wordlist"`
+	ResolveDNS         bool     `yaml:"resolve_dns"`
+	HTTPProbe          bool     `yaml:"http_probe"`
+	TechDetect         bool     `yaml:"tech_detect"`
+	URLDiscovery       bool     `yaml:"url_discovery"`
+	CrawlDepth         int      `yaml:"crawl_depth"`
+	WaybackEnabled     bool     `yaml:"wayback_enabled"`
 }
 
 type ScanConfig struct {
-	PortScan      PortScanCfg      `yaml:"port_scan"`
-	DirectoryScan DirectoryCfg     `yaml:"directory_scan"`
-	Screenshot    ScreenshotCfg    `yaml:"screenshot"`
-	ParamDiscovery ParamCfg        `yaml:"param_discovery"`
+	PortScan       PortScanCfg   `yaml:"port_scan"`
+	DirectoryScan  DirectoryCfg  `yaml:"directory_scan"`
+	Screenshot     ScreenshotCfg `yaml:"screenshot"`
+	ParamDiscovery ParamCfg      `yaml:"param_discovery"`
 }
 
 type PortScanCfg struct {
@@ -66,19 +67,19 @@ type PortScanCfg struct {
 }
 
 type DirectoryCfg struct {
-	Enabled            bool     `yaml:"enabled"`
-	Wordlist           string   `yaml:"wordlist"`
-	Extensions         []string `yaml:"extensions"`
-	InterestingCodes   []int    `yaml:"status_codes_interesting"`
-	ExcludeStatus      []int    `yaml:"exclude_status"`
-	MaxPerEndpoint     int      `yaml:"max_dirs_per_endpoint"`
+	Enabled          bool     `yaml:"enabled"`
+	Wordlist         string   `yaml:"wordlist"`
+	Extensions       []string `yaml:"extensions"`
+	InterestingCodes []int    `yaml:"status_codes_interesting"`
+	ExcludeStatus    []int    `yaml:"exclude_status"`
+	MaxPerEndpoint   int      `yaml:"max_dirs_per_endpoint"`
 }
 
 type ScreenshotCfg struct {
-	Enabled       bool   `yaml:"enabled"`
-	ChromeBinary  string `yaml:"chrome_binary"`
-	MaxScreenshots int   `yaml:"max_screenshots"`
-	Timeout       int    `yaml:"timeout_seconds"`
+	Enabled        bool   `yaml:"enabled"`
+	ChromeBinary   string `yaml:"chrome_binary"`
+	MaxScreenshots int    `yaml:"max_screenshots"`
+	Timeout        int    `yaml:"timeout_seconds"`
 }
 
 type ParamCfg struct {
@@ -87,28 +88,28 @@ type ParamCfg struct {
 }
 
 type VulnConfig struct {
-	XSS          XSSCfg          `yaml:"xss"`
-	SQLi         SQLiCfg         `yaml:"sqli"`
-	SSRF         SSRFCfg         `yaml:"ssrf"`
-	IDOR         IDORCfg         `yaml:"idor"`
-	Headers      HeadersCfg      `yaml:"headers"`
-	CORS         CORSCfg         `yaml:"cors"`
-	OpenRedirect RedirectCfg     `yaml:"open_redirect"`
-	Nuclei       NucleiCfg       `yaml:"nuclei"`
-	API          APICfg          `yaml:"api"`
+	XSS          XSSCfg      `yaml:"xss"`
+	SQLi         SQLiCfg     `yaml:"sqli"`
+	SSRF         SSRFCfg     `yaml:"ssrf"`
+	IDOR         IDORCfg     `yaml:"idor"`
+	Headers      HeadersCfg  `yaml:"headers"`
+	CORS         CORSCfg     `yaml:"cors"`
+	OpenRedirect RedirectCfg `yaml:"open_redirect"`
+	Nuclei       NucleiCfg   `yaml:"nuclei"`
+	API          APICfg      `yaml:"api"`
 }
 
 type XSSCfg struct {
-	Enabled     bool   `yaml:"enabled"`
+	Enabled       bool `yaml:"enabled"`
 	TestReflected bool `yaml:"reflections"`
 	TestStored    bool `yaml:"stored"`
 	TestDOM       bool `yaml:"dom"`
 }
 
 type SQLiCfg struct {
-	Enabled   bool     `yaml:"enabled"`
+	Enabled    bool     `yaml:"enabled"`
 	Techniques []string `yaml:"techniques"`
-	TimeDelay int      `yaml:"time_delay"`
+	TimeDelay  int      `yaml:"time_delay"`
 }
 
 type SSRFCfg struct {
@@ -137,24 +138,24 @@ type RedirectCfg struct {
 }
 
 type NucleiCfg struct {
-	Enabled     bool     `yaml:"enabled"`
-	TemplateDir string   `yaml:"template_dir"`
+	Enabled        bool     `yaml:"enabled"`
+	TemplateDir    string   `yaml:"template_dir"`
 	SeverityFilter []string `yaml:"severity_filter"`
-	MaxTemplates int     `yaml:"max_templates_per_endpoint"`
+	MaxTemplates   int      `yaml:"max_templates_per_endpoint"`
 }
 
 type APICfg struct {
-	Enabled          bool `yaml:"enabled"`
-	FuzzParameters   bool `yaml:"fuzz_parameters"`
-	CheckAuthBypass  bool `yaml:"check_auth_bypass"`
+	Enabled         bool `yaml:"enabled"`
+	FuzzParameters  bool `yaml:"fuzz_parameters"`
+	CheckAuthBypass bool `yaml:"check_auth_bypass"`
 }
 
 type ReportCfg struct {
-	Format           []string `yaml:"format"`
-	OutputDir        string   `yaml:"output_dir"`
-	IncludeEvidence  bool     `yaml:"include_evidence"`
-	Deduplicate      bool     `yaml:"deduplicate"`
-	SeverityThreshold string  `yaml:"severity_threshold"`
+	Format            []string `yaml:"format"`
+	OutputDir         string   `yaml:"output_dir"`
+	IncludeEvidence   bool     `yaml:"include_evidence"`
+	Deduplicate       bool     `yaml:"deduplicate"`
+	SeverityThreshold string   `yaml:"severity_threshold"`
 }
 
 type DBConfig struct {
@@ -266,7 +267,8 @@ func DefaultConfig() *Config {
 			Mode:     "simple",
 			LogLevel: "info",
 		},
-		APIKeys: make(map[string]string),
+		APIKeys:       make(map[string]string),
+		CustomHeaders: make(map[string]string),
 	}
 }
 

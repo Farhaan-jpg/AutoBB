@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // HTMLReport generates an HTML vulnerability report.
@@ -123,49 +123,52 @@ func (h *HTMLReport) Generate(result *model.ScanResult) (string, error) {
 	}
 
 	data := map[string]interface{}{
-		"TargetDomain":          result.TargetDomain,
-		"StartTime":             result.StartTime.Format("2006-01-02 15:04:05 MST"),
-		"EndTime":               result.EndTime.Format("2006-01-02 15:04:05 MST"),
-		"Duration":              duration,
-		"TotalFindings":         result.TotalFindings,
-		"CriticalFindings":      result.CriticalFindings,
-		"HighFindings":          result.HighFindings,
-		"MediumFindings":        result.MediumFindings,
-		"LowFindings":           result.LowFindings,
-		"InfoFindings":          result.InfoFindings,
-		"RiskScore":             riskScore,
-		"RiskRating":            riskRating,
-		"Subdomains":            result.Subdomains,
-		"ResolvedSubdomains":    resolvedCount,
-		"Endpoints":             result.Endpoints,
-		"URLs":                  result.URLs,
-		"Technologies":          result.Technologies,
-		"PortsOpen":             result.PortsOpen,
-		"Directories":           result.Directories,
-		"Findings":              tmplFindings,
-		"FindingsJSON":          toJSON(tmplFindings),
-		"SeverityCountsJSON":    string(sevCountsJSON),
-		"TypeCountsJSON":        string(typeCountsJSON),
-		"GeneratedAt":           time.Now().Format("2006-01-02 15:04:05 MST"),
-		"Version":               "2.0.0",
-		"SubdomainList":         result.SubdomainList,
-		"EndpointList":          result.EndpointList,
-		"URLList":               result.URLList,
-		"DirectoryList":         result.DirectoryList,
-		"TechnologyList":        result.TechnologyList,
-		"HasSensitiveData":      hasType(findings, model.VulnTypeInfoDisclosure),
-		"HasBruteForce":         result.Directories > 0,
+		"TargetDomain":       result.TargetDomain,
+		"StartTime":          result.StartTime.Format("2006-01-02 15:04:05 MST"),
+		"EndTime":            result.EndTime.Format("2006-01-02 15:04:05 MST"),
+		"Duration":           duration,
+		"TotalFindings":      result.TotalFindings,
+		"CriticalFindings":   result.CriticalFindings,
+		"HighFindings":       result.HighFindings,
+		"MediumFindings":     result.MediumFindings,
+		"LowFindings":        result.LowFindings,
+		"InfoFindings":       result.InfoFindings,
+		"RiskScore":          riskScore,
+		"RiskRating":         riskRating,
+		"Subdomains":         result.Subdomains,
+		"ResolvedSubdomains": resolvedCount,
+		"Endpoints":          result.Endpoints,
+		"URLs":               result.URLs,
+		"Technologies":       result.Technologies,
+		"PortsOpen":          result.PortsOpen,
+		"Directories":        result.Directories,
+		"Findings":           tmplFindings,
+		"FindingsJSON":       toJSON(tmplFindings),
+		"SeverityCountsJSON": string(sevCountsJSON),
+		"TypeCountsJSON":     string(typeCountsJSON),
+		"GeneratedAt":        time.Now().Format("2006-01-02 15:04:05 MST"),
+		"Version":            "2.0.0",
+		"SubdomainList":      result.SubdomainList,
+		"EndpointList":       result.EndpointList,
+		"URLList":            result.URLList,
+		"DirectoryList":      result.DirectoryList,
+		"TechnologyList":     result.TechnologyList,
+		"HasSensitiveData":   hasType(findings, model.VulnTypeInfoDisclosure),
+		"HasBruteForce":      result.Directories > 0,
+		"CustomHeaders":      result.CustomHeaders,
 	}
 
 	tmpl := template.Must(template.New("html").Funcs(template.FuncMap{
-		"lower": strings.ToLower,
-		"upper": strings.ToUpper,
+		"lower":  strings.ToLower,
+		"upper":  strings.ToUpper,
 		"toJSON": toJSON,
-		"join":  strings.Join,
-		"mul": func(a, b int) int { return a * b },
-		"add": func(a, b int) int { return a + b },
+		"join":   strings.Join,
+		"mul":    func(a, b int) int { return a * b },
+		"add":    func(a, b int) int { return a + b },
 		"truncateURL": func(s string, n int) string {
-			if len(s) <= n { return s }
+			if len(s) <= n {
+				return s
+			}
 			return s[:n] + "..."
 		},
 		"nl2br": func(s string) template.HTML {
@@ -621,6 +624,29 @@ footer strong { color: #8b9ab0; }
   </div>
 
   <div class="card">
+    <div class="card-header"><h3>Scan Configuration — Request Headers</h3></div>
+    <div class="card-body">
+      <p style="color:#8b9ab0;margin-bottom:12px;">
+        These custom HTTP headers were sent on <strong>every request</strong> during the
+        assessment. Programs such as Bugcrowd require an <code>X-Correlation-Id</code>
+        header so your testing activity is attributed to your account.
+      </p>
+      <table>
+        <thead><tr><th>Header</th><th>Value</th></tr></thead>
+        <tbody>
+        {{if .CustomHeaders}}
+        {{range $k, $v := .CustomHeaders}}
+        <tr><td><code>{{$k}}</code></td><td><code>{{$v}}</code></td></tr>
+        {{end}}
+        {{else}}
+        <tr><td colspan="2" style="color:#6e7f96;">No custom headers were configured for this scan.</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
     <div class="card-header"><h3>Testing Methodology</h3></div>
     <div class="card-body">
       <div class="timeline">
@@ -849,6 +875,17 @@ footer strong { color: #8b9ab0; }
         {{else}}
         <p>No specific manual testing steps available for this finding type.</p>
         {{end}}
+        {{if $.CustomHeaders}}
+        <h4 style="margin-top:16px;">Include Your Tracking Headers When Testing Manually</h4>
+        <div class="info-box warning">
+          Replay these requests with the same custom headers the scan used, or the
+          program cannot attribute your traffic. Add them in Burp via
+          <em>Proxy &gt; Options &gt; Match and Replace</em>, or with cURL:
+          {{range $k, $v := $.CustomHeaders}}
+          <pre>curl -H "{{$k}}: {{$v}}" "&lt;URL&gt;"</pre>
+          {{end}}
+        </div>
+        {{end}}
       </div>
     </div>
   </div>
@@ -1035,3 +1072,4 @@ document.addEventListener('scroll', function() {
 </script>
 </body>
 </html>`
+

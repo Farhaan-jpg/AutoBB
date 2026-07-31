@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // JSONReport generates a JSON export of findings.
@@ -102,14 +102,18 @@ func (j *JSONReport) Generate(result *model.ScanResult) (string, error) {
 
 	// Build full subdomain list
 	type subdomainEntry struct {
-		FQDN     string `json:"fqdn"`
-		Source   string `json:"source"`
-		Resolved bool   `json:"resolved"`
+		FQDN     string            `json:"fqdn"`
+		Source   string            `json:"source"`
+		Resolved bool              `json:"resolved"`
 		Records  []model.DNSRecord `json:"records,omitempty"`
 	}
 
 	var subdomains []subdomainEntry
+	resolvedCount := 0
 	for _, s := range result.SubdomainList {
+		if s.Resolved {
+			resolvedCount++
+		}
 		subdomains = append(subdomains, subdomainEntry{
 			FQDN:     s.FQDN,
 			Source:   s.Source,
@@ -120,23 +124,24 @@ func (j *JSONReport) Generate(result *model.ScanResult) (string, error) {
 
 	data := map[string]interface{}{
 		"metadata": map[string]interface{}{
-			"tool":           "autobb",
-			"version":        "2.0.0",
-			"target":         result.TargetDomain,
-			"scan_start":     result.StartTime.Format(time.RFC3339),
-			"scan_end":       result.EndTime.Format(time.RFC3339),
-			"duration":       duration,
-			"risk_score":     riskScore,
-			"risk_rating":    riskRating,
-			"total_findings": result.TotalFindings,
+			"tool":               "autobb",
+			"version":            "2.0.0",
+			"target":             result.TargetDomain,
+			"scan_start":         result.StartTime.Format(time.RFC3339),
+			"scan_end":           result.EndTime.Format(time.RFC3339),
+			"duration":           duration,
+			"risk_score":         riskScore,
+			"risk_rating":        riskRating,
+			"total_findings":     result.TotalFindings,
+			"custom_headers":     result.CustomHeaders,
 			"severity_breakdown": sevBreakdown,
 			"type_breakdown":     typeBreakdown,
 		},
 		"reconnaissance": map[string]interface{}{
 			"subdomains": map[string]interface{}{
-				"count":           result.Subdomains,
-				"resolved_count":  len(subdomains),
-				"list":            subdomains,
+				"count":          result.Subdomains,
+				"resolved_count": resolvedCount,
+				"list":           subdomains,
 			},
 			"endpoints": map[string]interface{}{
 				"count": result.Endpoints,
@@ -150,7 +155,7 @@ func (j *JSONReport) Generate(result *model.ScanResult) (string, error) {
 				"count": result.Technologies,
 				"list":  result.TechnologyList,
 			},
-			"ports_open":  result.PortsOpen,
+			"ports_open": result.PortsOpen,
 			"directories": map[string]interface{}{
 				"count": result.Directories,
 				"list":  result.DirectoryList,
@@ -184,3 +189,4 @@ func (j *JSONReport) Generate(result *model.ScanResult) (string, error) {
 
 	return outputPath, nil
 }
+

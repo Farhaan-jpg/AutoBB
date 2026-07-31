@@ -10,8 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/farha/autobb/pkg/collector"
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 	"golang.org/x/net/html"
 )
 
@@ -25,15 +26,12 @@ type HTTPProber struct {
 // NewHTTPProber creates a new HTTP prober.
 func NewHTTPProber(concurrency int, timeout time.Duration) *HTTPProber {
 	return &HTTPProber{
-		client: &http.Client{
-			Timeout: timeout,
-			CheckRedirect: func(req *http.Request, via []*http.Request) error {
-				if len(via) >= 5 {
-					return fmt.Errorf("too many redirects")
-				}
-				return nil
-			},
-		},
+		client: httpx.NewClientWithRedirect(timeout, func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			return nil
+		}),
 		concurrency: concurrency,
 		timeout:     timeout,
 	}
@@ -41,13 +39,13 @@ func NewHTTPProber(concurrency int, timeout time.Duration) *HTTPProber {
 
 // ProbeResult holds the result of an HTTP probe.
 type ProbeResult struct {
-	URL      string
-	Alive    bool
-	Status   int
-	Title    string
-	Headers  map[string]string
-	Length   int64
-	Error    string
+	URL     string
+	Alive   bool
+	Status  int
+	Title   string
+	Headers map[string]string
+	Length  int64
+	Error   string
 }
 
 // Probe probes a single URL and returns the result.
@@ -93,19 +91,12 @@ func (p *HTTPProber) ProbeBatch(ctx context.Context, baseDomains []string, ports
 	type job struct {
 		domain string
 		port   int
-		scheme string
 	}
 
 	var jobs []job
 	for _, domain := range baseDomains {
 		for _, port := range ports {
-			switch port {
-			case 443, 8443, 9443:
-				jobs = append(jobs, job{domain: domain, port: port, scheme: "https"})
-			default:
-				jobs = append(jobs, job{domain: domain, port: port, scheme: "https"})
-				jobs = append(jobs, job{domain: domain, port: port, scheme: "http"})
-			}
+			jobs = append(jobs, job{domain: domain, port: port})
 		}
 	}
 
@@ -127,30 +118,57 @@ func (p *HTTPProber) ProbeBatch(ctx context.Context, baseDomains []string, ports
 			defer wg.Done()
 			defer func() { <-sem }()
 
-			urlStr := fmt.Sprintf("%s://%s:%d", j.scheme, j.domain, j.port)
-			result := p.Probe(ctx, urlStr)
-
-			if !result.Alive {
+			eps := p.probeHostPort(ctx, j.domain, j.port)
+			if len(eps) == 0 {
 				return
 			}
 
-			ep := model.Endpoint{
-				URL:             urlStr,
-				StatusCode:      result.Status,
-				ContentType:     result.Headers["content-type"],
-				ContentLength:   result.Length,
-				Title:           result.Title,
-				ResponseHeaders: result.Headers,
-				DiscoveredAt:    time.Now(),
-			}
-
 			mu.Lock()
-			endpoints = append(endpoints, ep)
+			endpoints = append(endpoints, eps...)
 			mu.Unlock()
 		}(j)
 	}
 	wg.Wait()
 
+	return endpoints
+}
+
+// schemesForPort returns the protocols worth probing for a port. Port 80
+// speaks plain HTTP (an HTTPS attempt there can only fail or hang on a timeout),
+// well-known TLS ports speak HTTPS, and any other port may serve either scheme.
+func schemesForPort(port int) []string {
+	switch port {
+	case 443, 8443, 9443:
+		return []string{"https"}
+	case 80:
+		return []string{"http"}
+	default:
+		return []string{"http", "https"}
+	}
+}
+
+// probeHostPort probes one host:port across the schemes that make sense for
+// it, stopping at the first scheme that reaches a live service. Trying HTTP
+// first on ambiguous ports means HTTPS-only services are still found, while a
+// plain-HTTP service is probed once instead of twice.
+func (p *HTTPProber) probeHostPort(ctx context.Context, domain string, port int) []model.Endpoint {
+	var endpoints []model.Endpoint
+	for _, scheme := range schemesForPort(port) {
+		result := p.Probe(ctx, fmt.Sprintf("%s://%s:%d", scheme, domain, port))
+		if !result.Alive {
+			continue
+		}
+		endpoints = append(endpoints, model.Endpoint{
+			URL:             result.URL,
+			StatusCode:      result.Status,
+			ContentType:     result.Headers["content-type"],
+			ContentLength:   result.Length,
+			Title:           result.Title,
+			ResponseHeaders: result.Headers,
+			DiscoveredAt:    time.Now(),
+		})
+		break
+	}
 	return endpoints
 }
 
@@ -190,3 +208,4 @@ func QuickPortCheck(ctx context.Context, host string, port int, timeout time.Dur
 	conn.Close()
 	return true
 }
+

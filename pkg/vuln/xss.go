@@ -9,8 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/farha/autobb/pkg/collector"
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // XSSChecker tests for reflected XSS vulnerabilities.
@@ -21,9 +22,7 @@ type XSSChecker struct {
 // NewXSSChecker creates a new XSS checker.
 func NewXSSChecker() *XSSChecker {
 	return &XSSChecker{
-		client: &http.Client{
-			Timeout: 10 * time.Second,
-		},
+		client: httpx.NewClient(10 * time.Second),
 	}
 }
 
@@ -94,6 +93,18 @@ func (x *XSSChecker) testReflected(ctx context.Context, baseURL, param, payload 
 	}
 	defer resp.Body.Close()
 
+	// A reflected-XSS finding is only valid on a live page that returned the
+	// payload unmodified. Error pages, redirect chains, and dead hosts can all
+	// echo the URL or query string back without being exploitable.
+	if resp.StatusCode != http.StatusOK {
+		return nil
+	}
+	// Only an HTML response provides a script-execution context. A JSON/XML
+	// API echoing the payload is an API behavior, not reflected XSS.
+	if ct := resp.Header.Get("Content-Type"); ct != "" && !strings.Contains(strings.ToLower(ct), "html") {
+		return nil
+	}
+
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 50*1024))
 	if err != nil {
 		return nil
@@ -101,22 +112,22 @@ func (x *XSSChecker) testReflected(ctx context.Context, baseURL, param, payload 
 
 	bodyStr := string(body)
 	// Check if payload is reflected in the response
-	if checkReflection(bodyStr, payload, param) {
+	if checkReflection(bodyStr, payload) {
 		evidence := fmt.Sprintf("Payload reflected in response body.\nParameter: %s\nPayload: %s\nTest URL: %s",
 			param, truncateStr(payload, 50), testURL)
 
 		finding := &model.Finding{
-			ID:          fmt.Sprintf("XSS-%d", time.Now().UnixNano()%100000),
-			Title:       "Reflected XSS Vulnerability",
+			ID:    fmt.Sprintf("XSS-%d", time.Now().UnixNano()%100000),
+			Title: "Reflected XSS Vulnerability",
 			Description: fmt.Sprintf("A reflected Cross-Site Scripting (XSS) vulnerability "+
 				"was detected in the '%s' parameter. The application reflects user input "+
 				"without proper sanitization.", param),
-			Severity:    model.SeverityHigh,
-			Type:        model.VulnTypeXSS,
-			URL:         testURL,
-			Parameter:   param,
-			Payload:     payload,
-			Evidence:    evidence,
+			Severity:  model.SeverityHigh,
+			Type:      model.VulnTypeXSS,
+			URL:       testURL,
+			Parameter: param,
+			Payload:   payload,
+			Evidence:  evidence,
 			Remediation: "Sanitize all user input before reflecting it in responses. " +
 				"Use contextual output encoding (HTML entity encoding, JavaScript encoding, " +
 				"CSS encoding, URL encoding) based on where the output is placed. " +
@@ -156,8 +167,12 @@ func extractParamValue(rawURL, param string) string {
 	return parsed.Query().Get(param)
 }
 
-// checkReflection checks if a payload is reflected in the response body.
-func checkReflection(body, payload, param string) bool {
+// checkReflection checks if the full payload is reflected in the response body.
+//
+// Only the complete payload counts. Matching fragments like "<script>" or
+// "alert(1)" is worthless — almost every page includes its own scripts and
+// alert strings, which is what flooded the old reports with false positives.
+func checkReflection(body, payload string) bool {
 	// Check for exact reflection
 	if strings.Contains(body, payload) {
 		return true
@@ -176,14 +191,6 @@ func checkReflection(body, payload, param string) bool {
 		return true
 	}
 
-	// Check for partial reflection (common with WAFs)
-	partials := []string{"<script>", "alert(1)", "onerror=", "onload="}
-	for _, p := range partials {
-		if strings.Contains(body, p) {
-			return true
-		}
-	}
-
 	return false
 }
 
@@ -193,3 +200,4 @@ func truncateStr(s string, max int) string {
 	}
 	return s[:max] + "..."
 }
+

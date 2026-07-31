@@ -1,24 +1,27 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"strings"
 
-	"github.com/farha/autobb/pkg/config"
+	"github.com/Farhaan-jpg/autobb/pkg/config"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
 
 var (
-	cfgFile     string
+	cfgFile      string
 	targetDomain string
-	outputDir   string
-	quiet       bool
-	verbose     bool
-	concurrency int
-	timeout     int
-	rateLimit   float64
+	outputDir    string
+	quiet        bool
+	verbose      bool
+	concurrency  int
+	timeout      int
+	rateLimit    float64
 
 	globalConfig *config.Config
 	globalLogger Logger
@@ -71,14 +74,17 @@ assessment → reporting. Use 'autobb run <domain>' for the full pipeline.`,
 		// Load config
 		cfg, err := config.Load(cfgFile)
 		if err != nil {
-			// If config file doesn't exist, use defaults
-			if os.IsNotExist(err) {
+			// If config file doesn't exist, use defaults.
+			// Note: errors.Is is used because os.IsNotExist does not unwrap
+			// %w-wrapped errors on Windows.
+			if errors.Is(err, fs.ErrNotExist) {
 				cfg = config.DefaultConfig()
 			} else {
 				return fmt.Errorf("error loading config: %w", err)
 			}
 		}
 		globalConfig = cfg
+		httpx.SetHeaders(cfg.CustomHeaders)
 
 		// Apply overrides from CLI flags
 		if targetDomain != "" {
@@ -139,3 +145,4 @@ func GetConfig() *config.Config {
 func GetLogger() Logger {
 	return globalLogger
 }
+

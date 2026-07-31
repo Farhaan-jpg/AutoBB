@@ -9,8 +9,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/farha/autobb/pkg/collector"
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // IDORChecker tests for Insecure Direct Object Reference vulnerabilities.
@@ -21,9 +22,7 @@ type IDORChecker struct {
 // NewIDORChecker creates a new IDOR checker.
 func NewIDORChecker() *IDORChecker {
 	return &IDORChecker{
-		client: &http.Client{
-			Timeout: 10 * time.Second,
-		},
+		client: httpx.NewClient(10 * time.Second),
 	}
 }
 
@@ -98,18 +97,18 @@ func (i *IDORChecker) testNumericIDOR(ctx context.Context, baseURL, param string
 			diffRatio := calculateDiffRatio(baselineBody, body)
 			if diffRatio > 0.3 && diffRatio < 0.95 {
 				finding := &model.Finding{
-					ID:          fmt.Sprintf("IDOR-%d", time.Now().UnixNano()%100000),
-					Title:       "Insecure Direct Object Reference (IDOR)",
+					ID:    fmt.Sprintf("IDOR-%d", time.Now().UnixNano()%100000),
+					Title: "Insecure Direct Object Reference (IDOR)",
 					Description: fmt.Sprintf("A potential IDOR vulnerability was detected "+
 						"in the '%s' parameter. Manipulating the ID from '%d' to '%d' "+
 						"returned a different resource without proper authorization checks.",
 						param, id, testID),
-					Severity:    model.SeverityHigh,
-					Type:        model.VulnTypeIDOR,
-					URL:         testURL,
-					Parameter:   param,
-					Payload:     strconv.Itoa(testID),
-					Evidence:    fmt.Sprintf("Original ID: %d, Tested ID: %d\nResponse diff ratio: %.2f\nOriginal URL: %s\nTest URL: %s", id, testID, diffRatio, baseURL, testURL),
+					Severity:  model.SeverityHigh,
+					Type:      model.VulnTypeIDOR,
+					URL:       testURL,
+					Parameter: param,
+					Payload:   strconv.Itoa(testID),
+					Evidence:  fmt.Sprintf("Original ID: %d, Tested ID: %d\nResponse diff ratio: %.2f\nOriginal URL: %s\nTest URL: %s", id, testID, diffRatio, baseURL, testURL),
 					Remediation: "Implement proper access control checks for every " +
 						"resource request. Use authorization to verify that the " +
 						"authenticated user has permission to access the requested resource. " +
@@ -187,3 +186,4 @@ func calculateDiffRatio(a, b string) float64 {
 
 	return float64(diffs) / float64(maxLen)
 }
+

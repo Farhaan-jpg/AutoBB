@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
-	"github.com/farha/autobb/pkg/collector"
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // OpenRedirectChecker tests for open redirect vulnerabilities.
@@ -19,13 +21,10 @@ type OpenRedirectChecker struct {
 // NewOpenRedirectChecker creates a new open redirect checker.
 func NewOpenRedirectChecker() *OpenRedirectChecker {
 	return &OpenRedirectChecker{
-		client: &http.Client{
-			Timeout: 10 * time.Second,
-			CheckRedirect: func(req *http.Request, via []*http.Request) error {
-				// Don't follow redirects
-				return http.ErrUseLastResponse
-			},
-		},
+		client: httpx.NewClientWithRedirect(10*time.Second, func(req *http.Request, via []*http.Request) error {
+			// Don't follow redirects
+			return http.ErrUseLastResponse
+		}),
 	}
 }
 
@@ -70,19 +69,24 @@ func (o *OpenRedirectChecker) Test(ctx context.Context, baseURL string, payloadU
 				location = resp.Header.Get("location")
 			}
 
-			if isRedirectingToExternal(location, payload) {
+			reqHost := ""
+			if parsed, perr := url.Parse(testURL); perr == nil {
+				reqHost = parsed.Hostname()
+			}
+
+			if isRedirectingToExternal(location, reqHost, payload) {
 				finding := model.Finding{
-					ID:          fmt.Sprintf("REDIR-%d", time.Now().UnixNano()%100000),
-					Title:       "Open Redirect Vulnerability",
+					ID:    fmt.Sprintf("REDIR-%d", time.Now().UnixNano()%100000),
+					Title: "Open Redirect Vulnerability",
 					Description: fmt.Sprintf("The application redirects to an external URL ("+
 						"'%s') via the '%s' parameter without proper validation. "+
 						"This can be used for phishing attacks.", payload, param),
-					Severity:    model.SeverityMedium,
-					Type:        model.VulnTypeOpenRedirect,
-					URL:         testURL,
-					Parameter:   param,
-					Payload:     payload,
-					Evidence:    fmt.Sprintf("Redirect location: %s\nTest URL: %s\nParam: %s", location, testURL, param),
+					Severity:  model.SeverityMedium,
+					Type:      model.VulnTypeOpenRedirect,
+					URL:       testURL,
+					Parameter: param,
+					Payload:   payload,
+					Evidence:  fmt.Sprintf("Redirect location: %s\nTest URL: %s\nParam: %s", location, testURL, param),
 					Remediation: "Do not redirect to any URL supplied in request parameters. " +
 						"Use a whitelist of allowed redirect destinations or use an " +
 						"intermediate redirect page that warns users.",
@@ -115,8 +119,43 @@ func (o *OpenRedirectChecker) TestEndpoint(ctx context.Context, endpointURL stri
 	return o.Test(ctx, endpointURL, payloadURLs, redirectParams)
 }
 
-// isRedirectingToExternal checks if the redirect location includes the payload URL.
-func isRedirectingToExternal(location, payload string) bool {
+// isRedirectingToExternal checks whether a redirect Location header points to a
+// different host than the one the request was made to.
+//
+// A real open redirect lets the payload dictate where the browser ends up, so
+// the Location's host must differ from the request host AND contain the
+// payload. Same-host redirects are not open redirects — including the
+// ubiquitous http -> https scheme upgrade, where the app echoes the payload
+// back into its own query string (e.g. https://app.example.com/?next=//evil.com).
+func isRedirectingToExternal(location, reqHost, payload string) bool {
+	location = strings.TrimSpace(location)
+	if location == "" {
+		return false
+	}
+
+	// Expand protocol-relative URLs ("//evil.com/path") so url.Parse gives us a host.
+	candidate := location
+	if strings.HasPrefix(location, "//") {
+		candidate = "https:" + location
+	}
+
+	u, err := url.Parse(candidate)
+	if err != nil {
+		return false
+	}
+
+	targetHost := u.Hostname()
+	if targetHost == "" {
+		// Path-relative redirect (e.g. "/login"): stays on the same host.
+		return false
+	}
+	if strings.EqualFold(targetHost, reqHost) {
+		// Same-host redirect, including http -> https upgrades.
+		return false
+	}
+
+	// The redirect goes off-host; only flag it when our payload is the thing
+	// that drove it there, i.e. it is reflected in the Location value.
 	cleanPayload := strings.TrimPrefix(payload, "//")
 	cleanPayload = strings.TrimPrefix(cleanPayload, "@")
 	if strings.Contains(location, cleanPayload) {
@@ -125,8 +164,6 @@ func isRedirectingToExternal(location, payload string) bool {
 	// Check for URL-encoded variants
 	encoded := strings.ReplaceAll(payload, ":", "%3A")
 	encoded = strings.ReplaceAll(encoded, "/", "%2F")
-	if strings.Contains(location, encoded) {
-		return true
-	}
-	return false
+	return strings.Contains(location, encoded)
 }
+

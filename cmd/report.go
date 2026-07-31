@@ -3,9 +3,9 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/farha/autobb/pkg/db"
-	"github.com/farha/autobb/pkg/model"
-	"github.com/farha/autobb/pkg/report"
+	"github.com/Farhaan-jpg/autobb/pkg/db"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/report"
 	"github.com/spf13/cobra"
 )
 
@@ -43,8 +43,9 @@ collected findings. Requires vuln scan to have been run.`,
 
 		// Build scan result
 		result := &model.ScanResult{
-			TargetDomain: domain,
-			Status:       "completed",
+			TargetDomain:  domain,
+			Status:        "completed",
+			CustomHeaders: cfg.CustomHeaders,
 		}
 		if state != nil {
 			result.Subdomains = len(state.Subdomains)
@@ -133,3 +134,4 @@ collected findings. Requires vuln scan to have been run.`,
 func init() {
 	rootCmd.AddCommand(reportCmd)
 }
+

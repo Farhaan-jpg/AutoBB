@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/farha/autobb/pkg/db"
-	"github.com/farha/autobb/pkg/model"
-	"github.com/farha/autobb/pkg/recon"
-	"github.com/farha/autobb/pkg/report"
-	"github.com/farha/autobb/pkg/scan"
-	vulnlib "github.com/farha/autobb/pkg/vuln"
-	"github.com/farha/autobb/pkg/target"
-	"github.com/farha/autobb/pkg/ui"
+	"github.com/Farhaan-jpg/autobb/pkg/db"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/recon"
+	"github.com/Farhaan-jpg/autobb/pkg/report"
+	"github.com/Farhaan-jpg/autobb/pkg/scan"
+	"github.com/Farhaan-jpg/autobb/pkg/target"
+	"github.com/Farhaan-jpg/autobb/pkg/ui"
+	vulnlib "github.com/Farhaan-jpg/autobb/pkg/vuln"
 
 	"github.com/spf13/cobra"
 )
@@ -34,6 +34,9 @@ var runCmd = &cobra.Command{
 
 		// Override target from command args
 		cfg.Target.Domains = []string{domain}
+
+		// Scope enforcement (nil when in_scope_only is disabled)
+		scopeChecker := makeScopeChecker(cfg)
 
 		if err := cfg.Validate(); err != nil {
 			return fmt.Errorf("invalid configuration: %w", err)
@@ -63,9 +66,10 @@ var runCmd = &cobra.Command{
 		}
 
 		scanResult := &model.ScanResult{
-			TargetDomain: domain,
-			StartTime:    startTime,
-			Status:       "running",
+			TargetDomain:  domain,
+			StartTime:     startTime,
+			Status:        "running",
+			CustomHeaders: cfg.CustomHeaders,
 		}
 
 		targetObj := target.New(domain)
@@ -85,6 +89,7 @@ var runCmd = &cobra.Command{
 		if err != nil {
 			pt.PrintLog("warn", fmt.Sprintf("Subdomain discovery error: %v", err))
 		}
+		subdomains = filterSubdomains(log, scopeChecker, subdomains)
 		pt.PrintLog("info", fmt.Sprintf("Subdomains discovered: %d", len(subdomains)))
 		scanResult.Subdomains = len(subdomains)
 		scanResult.SubdomainList = subdomains
@@ -114,15 +119,13 @@ var runCmd = &cobra.Command{
 		if cfg.Recon.HTTPProbe {
 			pt.PrintLog("info", "Probing HTTP endpoints...")
 			prober := recon.NewHTTPProber(cfg.RateLimit.Concurrency, cfg.GetDuration())
-			domains := make([]string, 0, len(resolvedSubs))
-			for _, s := range resolvedSubs {
-				domains = append(domains, s.FQDN)
-			}
+			domains := probeDomains(resolvedSubs, domain)
 			ports := cfg.Scan.PortScan.Ports
 			if !cfg.Scan.PortScan.Enabled {
 				ports = []int{80, 443}
 			}
 			endpoints = prober.ProbeBatch(pipelineCtx, domains, ports)
+			endpoints = filterEndpoints(log, scopeChecker, endpoints)
 			pt.PrintLog("info", fmt.Sprintf("Live endpoints: %d", len(endpoints)))
 			scanResult.Endpoints = len(endpoints)
 			scanResult.EndpointList = endpoints
@@ -164,6 +167,7 @@ var runCmd = &cobra.Command{
 			if err != nil {
 				pt.PrintLog("warn", fmt.Sprintf("URL discovery error: %v", err))
 			}
+			urls = filterURLs(log, scopeChecker, urls)
 			scanResult.URLs = len(urls)
 			scanResult.URLList = urls
 			pt.PrintLog("info", fmt.Sprintf("URLs discovered: %d", len(urls)))
@@ -573,3 +577,4 @@ func min(a, b int) int {
 func init() {
 	rootCmd.AddCommand(runCmd)
 }
+

@@ -7,8 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/farha/autobb/pkg/collector"
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 )
 
 // CORSChecker tests for CORS misconfigurations.
@@ -19,7 +20,7 @@ type CORSChecker struct {
 // NewCORSChecker creates a new CORS checker.
 func NewCORSChecker() *CORSChecker {
 	return &CORSChecker{
-		client: &http.Client{Timeout: 10 * time.Second},
+		client: httpx.NewClient(10 * time.Second),
 	}
 }
 
@@ -47,10 +48,10 @@ func (c *CORSChecker) Test(ctx context.Context, urlStr string, testOrigins []str
 		result := c.testOrigin(ctx, urlStr, origin)
 		if result.Vulnerable {
 			finding := model.Finding{
-				ID:          fmt.Sprintf("CORS-%d", time.Now().UnixNano()%100000),
-				Title:       "CORS Misconfiguration - Origin Reflection",
-				Description: fmt.Sprintf("The server reflects the Origin header value in "+
-					"Access-Control-Allow-Origin without proper validation. This allows "+
+				ID:    fmt.Sprintf("CORS-%d", time.Now().UnixNano()%100000),
+				Title: "CORS Misconfiguration - Origin Reflection",
+				Description: fmt.Sprintf("The server reflects the Origin header value in " +
+					"Access-Control-Allow-Origin without proper validation. This allows " +
 					"any website to make cross-origin requests and read the response."),
 				Severity:    model.SeverityHigh,
 				Type:        model.VulnTypeCORSMisconfig,
@@ -139,3 +140,4 @@ func (c *CORSChecker) TestBatch(ctx context.Context, urls []string) []model.Find
 
 	return allFindings
 }
+

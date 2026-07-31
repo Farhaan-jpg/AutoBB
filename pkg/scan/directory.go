@@ -8,7 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/farha/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/collector"
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
 )
 
 // DirResult represents a discovered directory or file.
@@ -35,15 +36,12 @@ func NewDirectoryBruteforcer(wordlist []string, extensions []string,
 	interestingCodes, excludeStatus []int, concurrency, maxResults int, timeout time.Duration) *DirectoryBruteforcer {
 
 	return &DirectoryBruteforcer{
-		client: &http.Client{
-			Timeout: timeout,
-			CheckRedirect: func(req *http.Request, via []*http.Request) error {
-				if len(via) >= 5 {
-					return fmt.Errorf("too many redirects")
-				}
-				return nil
-			},
-		},
+		client: httpx.NewClientWithRedirect(timeout, func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("too many redirects")
+			}
+			return nil
+		}),
 		concurrency: concurrency,
 		wordlist:    wordlist,
 		extensions:  extensions,
@@ -220,3 +218,4 @@ func sortResults(results []DirResult) {
 	}
 	copy(results, sorted)
 }
+

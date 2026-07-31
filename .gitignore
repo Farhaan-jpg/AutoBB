@@ -1,8 +1,9 @@
 # AutoBB .gitignore
 
-# Binary
+# Binaries
 autobb.exe
 autobb
+autobb-gui.exe
 
 # Local config (contains API keys)
 config.yaml
@@ -10,10 +11,12 @@ config.yaml
 # Output directory
 output/
 
-# Database
+# Databases / scan state
 *.db
 autobb.db
 data/
+autobb_data/
+.gui/
 
 # Build artifacts
 build_err.txt

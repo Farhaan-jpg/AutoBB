@@ -55,18 +55,18 @@ func ParseSeverity(s string) Severity {
 type VulnType string
 
 const (
-	VulnTypeXSS           VulnType = "xss"
-	VulnTypeSQLi          VulnType = "sql-injection"
-	VulnTypeSSRF          VulnType = "ssrf"
-	VulnTypeIDOR          VulnType = "idor"
-	VulnTypeOpenRedirect  VulnType = "open-redirect"
-	VulnTypeCORSMisconfig VulnType = "cors-misconfig"
-	VulnTypeBadCSP        VulnType = "bad-csp"
-	VulnTypeMissingHeader VulnType = "missing-security-header"
-	VulnTypeDirExposed    VulnType = "directory-listing"
-	VulnTypeAPIFlaw       VulnType = "api-vulnerability"
+	VulnTypeXSS            VulnType = "xss"
+	VulnTypeSQLi           VulnType = "sql-injection"
+	VulnTypeSSRF           VulnType = "ssrf"
+	VulnTypeIDOR           VulnType = "idor"
+	VulnTypeOpenRedirect   VulnType = "open-redirect"
+	VulnTypeCORSMisconfig  VulnType = "cors-misconfig"
+	VulnTypeBadCSP         VulnType = "bad-csp"
+	VulnTypeMissingHeader  VulnType = "missing-security-header"
+	VulnTypeDirExposed     VulnType = "directory-listing"
+	VulnTypeAPIFlaw        VulnType = "api-vulnerability"
 	VulnTypeInfoDisclosure VulnType = "info-disclosure"
-	VulnTypeCustom        VulnType = "custom"
+	VulnTypeCustom         VulnType = "custom"
 )
 
 // Target represents a validated in-scope target.
@@ -79,16 +79,16 @@ type Target struct {
 
 // Subdomain holds discovered subdomains with resolution data.
 type Subdomain struct {
-	FQDN        string      `json:"fqdn" yaml:"fqdn"`
-	Source      string      `json:"source" yaml:"source"`
-	Resolved    bool        `json:"resolved" yaml:"resolved"`
-	Records     []DNSRecord `json:"records,omitempty" yaml:"records,omitempty"`
-	DiscoveredAt time.Time  `json:"discovered_at" yaml:"discovered_at"`
+	FQDN         string      `json:"fqdn" yaml:"fqdn"`
+	Source       string      `json:"source" yaml:"source"`
+	Resolved     bool        `json:"resolved" yaml:"resolved"`
+	Records      []DNSRecord `json:"records,omitempty" yaml:"records,omitempty"`
+	DiscoveredAt time.Time   `json:"discovered_at" yaml:"discovered_at"`
 }
 
 // DNSRecord holds a single DNS resolution result.
 type DNSRecord struct {
-	Type  string `json:"type" yaml:"type"`   // A, AAAA, CNAME, MX, NS
+	Type  string `json:"type" yaml:"type"` // A, AAAA, CNAME, MX, NS
 	Value string `json:"value" yaml:"value"`
 }
 
@@ -113,25 +113,25 @@ type Technology struct {
 
 // Finding is the core vulnerability finding struct.
 type Finding struct {
-	ID            string            `json:"id" yaml:"id"`
-	Title         string            `json:"title" yaml:"title"`
-	Description   string            `json:"description" yaml:"description"`
-	Severity      Severity          `json:"severity" yaml:"severity"`
-	Type          VulnType          `json:"type" yaml:"type"`
-	URL           string            `json:"url" yaml:"url"`
-	Parameter     string            `json:"parameter,omitempty" yaml:"parameter,omitempty"`
-	Payload       string            `json:"payload,omitempty" yaml:"payload,omitempty"`
-	Evidence      string            `json:"evidence,omitempty" yaml:"evidence,omitempty"`
-	RequestDump   string            `json:"-" yaml:"-"`
-	ResponseDump  string            `json:"-" yaml:"-"`
-	CWE           int               `json:"cwe,omitempty" yaml:"cwe,omitempty"`
-	CVSS          float64           `json:"cvss,omitempty" yaml:"cvss,omitempty"`
-	Remediation   string            `json:"remediation,omitempty" yaml:"remediation,omitempty"`
-	Metadata      map[string]string `json:"metadata,omitempty" yaml:"metadata,omitempty"`
-	DedupHash     string            `json:"dedup_hash,omitempty" yaml:"dedup_hash,omitempty"`
-	IsDuplicate   bool              `json:"is_duplicate,omitempty" yaml:"is_duplicate,omitempty"`
-	ScreenshotPath string           `json:"screenshot_path,omitempty" yaml:"screenshot_path,omitempty"`
-	Timestamp     time.Time         `json:"timestamp" yaml:"timestamp"`
+	ID             string            `json:"id" yaml:"id"`
+	Title          string            `json:"title" yaml:"title"`
+	Description    string            `json:"description" yaml:"description"`
+	Severity       Severity          `json:"severity" yaml:"severity"`
+	Type           VulnType          `json:"type" yaml:"type"`
+	URL            string            `json:"url" yaml:"url"`
+	Parameter      string            `json:"parameter,omitempty" yaml:"parameter,omitempty"`
+	Payload        string            `json:"payload,omitempty" yaml:"payload,omitempty"`
+	Evidence       string            `json:"evidence,omitempty" yaml:"evidence,omitempty"`
+	RequestDump    string            `json:"-" yaml:"-"`
+	ResponseDump   string            `json:"-" yaml:"-"`
+	CWE            int               `json:"cwe,omitempty" yaml:"cwe,omitempty"`
+	CVSS           float64           `json:"cvss,omitempty" yaml:"cvss,omitempty"`
+	Remediation    string            `json:"remediation,omitempty" yaml:"remediation,omitempty"`
+	Metadata       map[string]string `json:"metadata,omitempty" yaml:"metadata,omitempty"`
+	DedupHash      string            `json:"dedup_hash,omitempty" yaml:"dedup_hash,omitempty"`
+	IsDuplicate    bool              `json:"is_duplicate,omitempty" yaml:"is_duplicate,omitempty"`
+	ScreenshotPath string            `json:"screenshot_path,omitempty" yaml:"screenshot_path,omitempty"`
+	Timestamp      time.Time         `json:"timestamp" yaml:"timestamp"`
 	// Educational fields
 	LearningDescription string `json:"learning_description,omitempty" yaml:"learning_description,omitempty"`
 	ManualTestingSteps  string `json:"manual_testing_steps,omitempty" yaml:"manual_testing_steps,omitempty"`
@@ -159,24 +159,25 @@ func (f *Finding) ComputeDedupHash() {
 
 // ScanResult aggregates all findings for a single run.
 type ScanResult struct {
-	TargetDomain  string     `json:"target_domain" yaml:"target_domain"`
-	StartTime     time.Time  `json:"start_time" yaml:"start_time"`
-	EndTime       time.Time  `json:"end_time" yaml:"end_time"`
-	Status        string     `json:"status" yaml:"status"` // running, completed, failed
+	TargetDomain  string            `json:"target_domain" yaml:"target_domain"`
+	StartTime     time.Time         `json:"start_time" yaml:"start_time"`
+	EndTime       time.Time         `json:"end_time" yaml:"end_time"`
+	Status        string            `json:"status" yaml:"status"` // running, completed, failed
+	CustomHeaders map[string]string `json:"custom_headers,omitempty" yaml:"custom_headers,omitempty"`
 
 	// Recon counts
-	Subdomains  int `json:"subdomains" yaml:"subdomains"`
-	Endpoints   int `json:"endpoints" yaml:"endpoints"`
-	URLs        int `json:"urls" yaml:"urls"`
+	Subdomains   int `json:"subdomains" yaml:"subdomains"`
+	Endpoints    int `json:"endpoints" yaml:"endpoints"`
+	URLs         int `json:"urls" yaml:"urls"`
 	Technologies int `json:"technologies" yaml:"technologies"`
-	PortsOpen   int `json:"ports_open" yaml:"ports_open"`
-	Directories int `json:"directories" yaml:"directories"`
+	PortsOpen    int `json:"ports_open" yaml:"ports_open"`
+	Directories  int `json:"directories" yaml:"directories"`
 
 	// Full recon data for detailed reporting
-	SubdomainList  []Subdomain `json:"subdomain_list,omitempty" yaml:"subdomain_list,omitempty"`
-	EndpointList   []Endpoint  `json:"endpoint_list,omitempty" yaml:"endpoint_list,omitempty"`
-	URLList        []string    `json:"url_list,omitempty" yaml:"url_list,omitempty"`
-	DirectoryList  []string    `json:"directory_list,omitempty" yaml:"directory_list,omitempty"`
+	SubdomainList  []Subdomain  `json:"subdomain_list,omitempty" yaml:"subdomain_list,omitempty"`
+	EndpointList   []Endpoint   `json:"endpoint_list,omitempty" yaml:"endpoint_list,omitempty"`
+	URLList        []string     `json:"url_list,omitempty" yaml:"url_list,omitempty"`
+	DirectoryList  []string     `json:"directory_list,omitempty" yaml:"directory_list,omitempty"`
 	TechnologyList []Technology `json:"technology_list,omitempty" yaml:"technology_list,omitempty"`
 
 	// Findings
@@ -211,9 +212,9 @@ func (r *ScanResult) AddFinding(f Finding) {
 
 // TargetState holds full enumeration state for a target.
 type TargetState struct {
-	Target     Target       `json:"target" yaml:"target"`
-	Subdomains []Subdomain  `json:"subdomains,omitempty" yaml:"subdomains,omitempty"`
-	Endpoints  []Endpoint   `json:"endpoints,omitempty" yaml:"endpoints,omitempty"`
-	URLs       []string     `json:"urls,omitempty" yaml:"urls,omitempty"`
-	OpenPorts  []int        `json:"open_ports,omitempty" yaml:"open_ports,omitempty"`
+	Target     Target      `json:"target" yaml:"target"`
+	Subdomains []Subdomain `json:"subdomains,omitempty" yaml:"subdomains,omitempty"`
+	Endpoints  []Endpoint  `json:"endpoints,omitempty" yaml:"endpoints,omitempty"`
+	URLs       []string    `json:"urls,omitempty" yaml:"urls,omitempty"`
+	OpenPorts  []int       `json:"open_ports,omitempty" yaml:"open_ports,omitempty"`
 }

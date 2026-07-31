@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Farhaan-jpg/autobb/pkg/httpx"
 )
 
 // EvidenceCollector collects and stores evidence for findings.
@@ -131,15 +133,12 @@ func CapturePair(req *http.Request, resp *http.Response) (*HTTPCapture, error) {
 
 // MakeHTTPRequest performs an HTTP request with sensible defaults.
 func MakeHTTPRequest(method, url string, headers map[string]string, body []byte, timeout time.Duration) (*http.Response, error) {
-	client := &http.Client{
-		Timeout: timeout,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 10 {
-				return fmt.Errorf("too many redirects")
-			}
-			return nil
-		},
-	}
+	client := httpx.NewClientWithRedirect(timeout, func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return fmt.Errorf("too many redirects")
+		}
+		return nil
+	})
 
 	var req *http.Request
 	var err error
@@ -188,3 +187,4 @@ func truncate(s string, maxLen int) string {
 	}
 	return s[:maxLen] + "\n... [truncated]"
 }
+

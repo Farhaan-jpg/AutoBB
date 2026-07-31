@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/farha/autobb/pkg/config"
-	"github.com/farha/autobb/pkg/model"
+	"github.com/Farhaan-jpg/autobb/pkg/config"
+	"github.com/Farhaan-jpg/autobb/pkg/model"
 	"github.com/google/uuid"
 )
 
@@ -259,3 +259,4 @@ func sanitizeFileName(name string) string {
 	}
 	return string(result)
 }
+
